@@ -1,6 +1,7 @@
 import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
+from datetime import UTC, datetime
 
 import httpx
 from fastapi import FastAPI
@@ -13,6 +14,7 @@ from src.routes.exception_handlers import register_exception_handlers
 from src.routes.request_logging import register_request_logging
 from src.routes.router import api_router
 from src.services.ingestion_service import run_fetch_loop
+from src.services.sample_service import load_sample_articles
 from src.services.topic_service import reclassify_articles
 
 logger = get_logger(__name__)
@@ -24,6 +26,8 @@ async def run_lifespan(app: FastAPI) -> AsyncIterator[None]:
     db = await open_database(settings.database_path)
     app.state.db = db
     try:
+        if settings.sample_mode:
+            await load_sample_articles(datetime.now(UTC), db)
         await reclassify_articles(db)
         async with httpx.AsyncClient() as http:
             app.state.http = http

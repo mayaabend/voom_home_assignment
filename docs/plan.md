@@ -21,7 +21,7 @@
 | 5 | Collect news on a schedule | Done |
 | 6 | Articles and status API | Done |
 | 7 | Author information | Done |
-| 8 | Sample mode | Not started |
+| 8 | Sample mode | Done |
 | 9 | News page | Not started |
 | 10 | Author details on the page | Not started |
 | 11 | Ship it as one app | Not started |
@@ -374,7 +374,7 @@ Client tests cover parsing, an HTTP 500, a timeout, a 200 response containing `e
 
 **Interfaces:** Consumes Tasks 2, 3, 6. Produces `load_sample_articles(now: datetime, db) -> int`.
 
-- [ ] **Step 1: Write failing tests.**
+- [x] **Step 1: Write failing tests.**
 
 ```python
 async def test_samples_cover_every_topic_and_more_than_one_page(): ...   # at least 25
@@ -385,10 +385,10 @@ def test_sample_mode_starts_without_key_and_never_fetches():
     assert client.get("/api/status").json()["is_sample_mode"] is True
 ```
 
-- [ ] **Step 2: Run** the file — expected: FAIL.
-- [ ] **Step 3: Implement.** Store publication times as hours before `now`. Use invented authors and sources, including one agency-style byline, one missing author and one author with several articles. Sample mode loads them on startup and does not start the fetch loop.
-- [ ] **Step 4: Add** `make demo`, which runs the app with `SAMPLE_MODE=true DATABASE_PATH=data/sample.db`.
-- [ ] **Step 5: Run** `make lint test`, then `make demo` and `curl -s '127.0.0.1:8000/api/articles?page_size=1'` — expected: one sample article and a total of at least 25. Request `/api/articles/{id}/author` for the author with several articles — expected: the other articles are listed. **Commit:** `Add sample mode`
+- [x] **Step 2: Run** the file — expected: FAIL.
+- [x] **Step 3: Implement.** Store publication times as hours before `now`. Use invented authors and sources, including one agency-style byline, one missing author and one author with several articles. Sample mode loads them on startup and does not start the fetch loop.
+- [x] **Step 4: Add** `make demo`, which runs the app with `SAMPLE_MODE=true DATABASE_PATH=data/sample.db`.
+- [x] **Step 5: Run** `make lint test`, then `make demo` and `curl -s '127.0.0.1:8000/api/articles?page_size=1'` — expected: one sample article and a total of at least 25. Request `/api/articles/{id}/author` for the author with several articles — expected: the other articles are listed. **Commit:** `Add sample mode`
 
 ---
 

@@ -70,6 +70,7 @@ async def test_no_results_is_an_empty_list(http: httpx.AsyncClient) -> None:
     "outcome",
     [
         httpx.Response(500),
+        httpx.Response(403),
         httpx.Response(429),
         httpx.Response(200, json={"error": {"code": "maxlag"}}),
         httpx.Response(200, json={"query": {"pages": [{"title": "No url"}]}}),
@@ -89,3 +90,7 @@ async def test_failure_raises_wikipedia_error_and_is_logged(
     assert entry["event"] == "wikipedia.request_failed"
     assert entry["error_code"] == "wikipedia_unavailable"
     assert "Jane" not in str(entry)
+    expected_status = (
+        outcome.status_code if isinstance(outcome, httpx.Response) and outcome.is_error else None
+    )
+    assert entry["status_code"] == expected_status

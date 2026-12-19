@@ -40,6 +40,7 @@ def test_sample_mode_never_fetches(database_path: Path, hanging_news_api: Hangin
     settings = Settings(_env_file=None, sample_mode=True, database_path=database_path)  # pyright: ignore
     with TestClient(create_app(settings)) as client:
         assert client.get("/api/status").json()["is_sample_mode"] is True
+        assert client.get("/api/articles").json()["total"] >= 25
     assert not hanging_news_api.is_started
 
 
