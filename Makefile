@@ -1,4 +1,4 @@
-.PHONY: install build-web run demo test test-backend test-web lint lint-backend lint-web api-types
+.PHONY: install build-web run demo test test-backend test-web lint lint-backend lint-web api-types evaluate
 
 install:
 	uv sync
@@ -39,3 +39,8 @@ api-types:
 	uv run python apps/backend/scripts/export_openapi.py > apps/web/openapi.json
 	npm run api-types --prefix apps/web
 	rm apps/web/openapi.json
+
+# Compares the word rules with Claude on hand-labelled articles. Costs money on every run.
+GROUP ?= test
+evaluate:
+	PYTHONPATH=apps/backend uv run python -m evaluation.evaluate_classifier $(GROUP)

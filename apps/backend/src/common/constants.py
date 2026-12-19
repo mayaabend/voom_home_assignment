@@ -12,6 +12,9 @@ MIN_FETCH_INTERVAL_MINUTES = 15
 # Wikipedia refuses requests that do not include a way to contact the app's owner.
 DEFAULT_WIKIPEDIA_USER_AGENT = "drone-news/1.0 (https://github.com/mayaabend/voom_home_assignment)"
 
+# Chosen by measurement. Run `make evaluate` before changing it or the instructions.
+CLASSIFIER_MODEL = "claude-haiku-5-5"
+
 DEFAULT_PAGE_SIZE = 20
 MAX_PAGE_SIZE = 100
 # Keeps the row offset well inside SQLite's integer range.

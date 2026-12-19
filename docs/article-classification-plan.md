@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- Drone news is a news story in which drones are a main subject. The spec's "Counts / Does not count" table is the full definition.
+- Drone news is a news story in which drones are a main subject, or which reports a specific drone purchase, programme, rule or use as one of its main facts. The spec's "Counts / Does not count" table is the full definition.
 - 25 articles per request, at most 100 per fetch, newest first, at most 3 unusable answers per article.
 - The API response format does not change. `make api-types` must produce no diff.
 - Dependencies point one way: routes → services → repositories and clients. All writes go through `transaction()`.

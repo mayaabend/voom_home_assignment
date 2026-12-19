@@ -20,7 +20,8 @@ DJI deal and an article about "drone metal guitars", and drops a $200 million co
 
 Show only drone news, with a more accurate topic, without making the app depend on Claude.
 
-**Drone news is a news story in which drones are a main subject.**
+**Drone news is a news story in which drones are a main subject, or which reports a specific drone
+purchase, programme, rule or use as one of its main facts.**
 
 | Counts | Does not count |
 |---|---|
@@ -28,6 +29,7 @@ Show only drone news, with a more accurate topic, without making the app depend 
 | Rules, incidents, companies and contracts | Discounts, coupons and gift guides |
 | New products, research and notable uses of drones | Software downloads, games and films |
 | Drone shows, when the show is the story | Events or police reports where a drone is a detail |
+| A police contract that includes buying drones | A list that only names drones among other topics |
 
 **Non-goals:** a page for reviewing hidden articles, re-running Claude on articles it has already judged,
 and reading the full article text.
@@ -132,7 +134,7 @@ also say that a custom `NEWS_QUERY` on another subject would have its articles h
 Accuracy is measured before a model is chosen:
 
 1. Label the 94 stored articles by hand and use them to write the instructions.
-2. Label about 50 newly fetched articles that played no part in writing the instructions.
+2. Label about 50 other articles that played no part in writing the instructions.
 3. Compare the word rules, Claude Haiku 5.5 and Claude Opus 5.5 on the new set. Count wrongly shown and
    wrongly hidden articles separately, along with topic mistakes and actual cost.
 
@@ -140,9 +142,27 @@ Use Haiku if it makes at most two more relevance mistakes than Opus, otherwise u
 the word rules, do not ship this. The labelled articles and a `make evaluate` command go in the repository
 so the result can be repeated. The command costs money, so it does not run in CI.
 
-**Estimated cost per 100 articles:** 10 to 15 cents with Opus, or under 1 cent with Haiku. These are
-estimates from text length; the evaluation replaces them with measured figures. Token counts are logged for
-every request, but article text is not.
+### Result
+
+Relevance mistakes on 19 December 2026:
+
+| | Tuning set (94) | Final test (52) | Final test: shown / hidden wrongly | Final test: wrong topics | Cost per 100 articles |
+|---|---|---|---|---|---|
+| Word rules | 19 | 7 | 3 / 4 | 5 | Free |
+| **Claude Haiku 5.5** | 5 | 4 | 3 / 1 | 4 | $0.003 |
+| Claude Opus 5.5 | 3 | 3 | 2 / 1 | 3 | $0.12 |
+
+**Haiku 5.5 was chosen.** It made fewer mistakes than the rules, and one more than Opus.
+
+The final test is small, so a difference of one or two mistakes proves little. The tuning set shows the larger
+gain, but the instructions were written with it. Labels are a judgement: many of the remaining mistakes are
+war stories in which drones play some part. One of Haiku's was a DJI discount, so an occasional advert can
+still appear. Answers also vary slightly between runs.
+
+The final-test articles are from 9 and 15 December and the days just before, not from a later fetch. Claude
+drafted the labels and the project owner reviewed the borderline cases.
+
+Token counts are logged for every request, but article text is not.
 
 ## Testing
 
