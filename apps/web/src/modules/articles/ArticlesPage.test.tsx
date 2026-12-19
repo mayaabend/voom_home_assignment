@@ -85,9 +85,12 @@ test("choosing a topic keeps the search and returns to page 1", async () => {
   await vi.waitFor(() => {
     expect(router.state.location.search).toBe("?q=faa&topic=regulation");
   });
-  expect(
-    within(topics).getByRole("link", { name: "Regulation" }),
-  ).toHaveAttribute("aria-current", "true");
+  // The URL changes just before the page is redrawn.
+  await vi.waitFor(() => {
+    expect(
+      within(topics).getByRole("link", { name: "Regulation" }),
+    ).toHaveAttribute("aria-current", "true");
+  });
 });
 
 test("the back button restores the previous search", async () => {
@@ -296,5 +299,19 @@ test("choosing a topic removes text that was not searched for", async () => {
   await vi.waitFor(() => {
     expect(router.state.location.search).toBe("?q=faa&topic=safety");
   });
-  expect(screen.getByRole("searchbox")).toHaveValue("faa");
+  await vi.waitFor(() => {
+    expect(screen.getByRole("searchbox")).toHaveValue("faa");
+  });
+});
+
+test("clearing the search box shows all articles in the topic again", async () => {
+  serveNews({ articles: [buildArticle()] });
+  const router = openPage("/?q=gps&topic=safety&page=2");
+  const searchBox = await screen.findByRole("searchbox");
+  await userEvent.clear(searchBox);
+  // The browser sends this event when the box's "x" is clicked.
+  fireEvent(searchBox, new Event("search", { bubbles: true }));
+  await vi.waitFor(() => {
+    expect(router.state.location.search).toBe("?topic=safety");
+  });
 });
