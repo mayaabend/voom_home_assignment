@@ -162,7 +162,8 @@ Wikipedia page, and names are shared, so the app prefers no answer to a wrong on
 2. Do not look up bylines that are empty, a URL or email address, one word, or the same as the source.
 3. Search English Wikipedia. Accept a page only if its title is exactly the author's name (ignoring case
    and any bracketed suffix), it is not a disambiguation page, and its short description names a
-   journalism role such as journalist, reporter, correspondent, editor or columnist.
+   journalism role such as journalist, reporter, correspondent, editor or columnist. Reject people who
+   have died, fictional people, and names shared by two matching journalists.
 
 The response has the cleaned name, up to five other stored articles with the same byline, and a profile
 status:

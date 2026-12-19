@@ -24,6 +24,8 @@ JOURNALISM_ROLE = re.compile(
     r"\b(?:journalist|reporter|correspondent|columnist|(?<!film )(?<!video )(?<!sound )editor)\b",
     re.IGNORECASE,
 )
+# Descriptions such as "American journalist (1904–1980)" or "Fictional reporter".
+CANNOT_BE_AUTHOR = re.compile(r"\d{4}\s*[–-]\s*\d{4}|\bdied\b|\bfictional\b", re.IGNORECASE)
 
 
 async def get_author_info(
@@ -80,8 +82,10 @@ async def _find_profile(
 
 def _is_journalist_named(name: str, page: WikipediaPage) -> bool:
     page_name = BRACKETED_SUFFIX.sub("", page.title)
+    description = page.description or ""
     return (
         not page.is_disambiguation
         and page_name.casefold() == name.casefold()
-        and JOURNALISM_ROLE.search(page.description or "") is not None
+        and JOURNALISM_ROLE.search(description) is not None
+        and CANNOT_BE_AUTHOR.search(description) is None
     )

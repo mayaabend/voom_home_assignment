@@ -1,4 +1,5 @@
-import { Form, Link } from "react-router";
+import { useEffect, useRef } from "react";
+import { Form, Link, useLocation } from "react-router";
 
 import {
   type ArticleSearch,
@@ -9,6 +10,14 @@ import {
 } from "./searchParams";
 
 export function SearchControls({ search }: { search: ArticleSearch }) {
+  const searchBox = useRef<HTMLInputElement>(null);
+  const { key: navigationKey } = useLocation();
+  // After every navigation, including the back button, the box shows what the results are for.
+  // Replacing the input instead would lose keyboard focus.
+  useEffect(() => {
+    if (searchBox.current) searchBox.current.value = search.q;
+  }, [search.q, navigationKey]);
+
   const topicOptions = [
     { topic: null, label: "All" },
     ...TOPICS.map((topic) => ({ topic, label: TOPIC_LABELS[topic] })),
@@ -17,8 +26,7 @@ export function SearchControls({ search }: { search: ArticleSearch }) {
     <>
       <Form role="search" className="search-form">
         <input
-          // A new key resets the box when the URL changes, for example with the back button.
-          key={search.q}
+          ref={searchBox}
           type="search"
           name="q"
           defaultValue={search.q}

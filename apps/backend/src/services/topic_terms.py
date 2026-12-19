@@ -43,9 +43,24 @@ TOPIC_TERMS: dict[Topic, tuple[str, ...]] = {
     ),
 }  # fmt: skip
 
-# "Drone strikes plane" is a collision, although "strikes" alone usually means war.
-AIRCRAFT_COLLISION_PATTERN = re.compile(
-    r"\b(?:strikes?|struck|hits?)\s+(?:an?\s+|the\s+)?(?:\w+\s+)?"
-    r"(?:planes?|airplanes?|aircraft|airliners?|helicopters?|jets?)\b",
-    re.IGNORECASE,
+# Phrases whose words would mislead the rules, and what they are read as instead.
+MISLEADING_PHRASES: tuple[tuple[re.Pattern[str], str], ...] = (
+    # "Drone strikes plane" is a collision, although "strikes" alone usually means war.
+    (
+        re.compile(
+            r"\b(?:strikes?|struck|hits?)\s+(?:an?\s+|the\s+)?(?:\w+\s+)?"
+            r"(?:planes?|airplanes?|aircraft|airliners?|helicopters?|jets?)\b",
+            re.IGNORECASE,
+        ),
+        "collision",
+    ),
+    (
+        re.compile(
+            r"\b(?:strikes?|struck)\s+(?:an?\s+|the\s+)?(?:\w+\s+)?"
+            r"(?:deals?|partnerships?|agreements?|alliances?)\b",
+            re.IGNORECASE,
+        ),
+        "partnership",
+    ),
+    (re.compile(r"\b(?:heart|shark)\s+attacks?\b", re.IGNORECASE), ""),
 )

@@ -8,7 +8,8 @@ from src.common.logger import get_logger
 from src.common.timing import elapsed_ms
 
 WIKIPEDIA_API_URL = "https://en.wikipedia.org/w/api.php"
-MAX_PAGES = 5
+# The most Wikipedia allows with summaries. Fewer could miss a second person of the same name.
+MAX_PAGES = 20
 SUMMARY_SENTENCES = 2
 TIMEOUT_SECONDS = 5
 
@@ -75,7 +76,10 @@ def _parse_pages(response: httpx.Response) -> list[WikipediaPage]:
     if not isinstance(body, dict) or "error" in body:
         raise ValueError("unexpected response")
     # Wikipedia leaves "query" out when nothing matches.
-    raw_pages = body.get("query", {}).get("pages", [])
+    query = body.get("query", {})
+    raw_pages = query.get("pages", []) if isinstance(query, dict) else None
+    if not isinstance(raw_pages, list) or not all(isinstance(page, dict) for page in raw_pages):
+        raise ValueError("unexpected response")
     return [
         WikipediaPage.model_validate(
             # The page property is present but empty, so its value says nothing.

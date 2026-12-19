@@ -1,7 +1,5 @@
 # Drone News Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** Build an app that collects drone news, stores it, and lets people browse and search it through an API and a web page.
 
 **Architecture:** One FastAPI process fetches from News API every hour, stores articles in SQLite, and serves the JSON API and the built React page. Dependencies point one way: routes → services → repositories and clients.
@@ -52,11 +50,11 @@ Status is `Not started`, `In progress`, `Done` or `Blocked`. Update it, and tick
 
 ## Before Each Commit
 
-- [ ] `make lint test` passes, including the tests from earlier tasks.
-- [ ] Each new test fails if the behavior it names is broken.
-- [ ] Names are descriptive, routes hold no business logic, and dependencies are passed as arguments.
-- [ ] Nothing was added beyond the task.
-- [ ] Documentation matches the code. Update `docs/design.md` if a decision changed, and add any rule the code cannot show to `CLAUDE.md`.
+- `make lint test` passes, including the tests from earlier tasks.
+- Each new test fails if the behavior it names is broken.
+- Names are descriptive, routes hold no business logic, and dependencies are passed as arguments.
+- Nothing was added beyond the task.
+- Documentation matches the code. Update `docs/design.md` if a decision changed, and add any rule the code cannot show to `CLAUDE.md`.
 
 ## Log Events
 

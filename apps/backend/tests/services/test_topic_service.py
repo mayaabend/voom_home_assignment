@@ -45,6 +45,11 @@ from tests.conftest import ArticleFactory
         ("Actor to voice droid in Star Wars film", Topic.OTHER),
         ("Two held for opium farm after drone raid destroyed crop", Topic.OTHER),
         ("Futures rise as stock market opens", Topic.OTHER),
+        ("Drone startup strikes deal with Walmart", Topic.INDUSTRY),
+        ("Drone maker strikes a new partnership", Topic.INDUSTRY),
+        ("Drone delivers defibrillator to heart attack patient", Topic.INDUSTRY),
+        ("Shark attack spotted by drone", Topic.OTHER),
+        ("Drone attack follows arms deal", Topic.MILITARY),
         ("", Topic.OTHER),
     ],
 )

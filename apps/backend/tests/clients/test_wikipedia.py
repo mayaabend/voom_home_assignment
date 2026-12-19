@@ -54,6 +54,8 @@ async def test_pages_are_parsed(http: httpx.AsyncClient) -> None:
     ]
     request = route.calls.last.request
     assert request.url.params["gsrsearch"] == "Jane Smith"
+    # Enough results to notice a second journalist with the same name.
+    assert request.url.params["gsrlimit"] == request.url.params["exlimit"] == "20"
     assert request.headers["User-Agent"] == "drone-news/1.0"
 
 
@@ -75,6 +77,9 @@ async def test_no_results_is_an_empty_list(http: httpx.AsyncClient) -> None:
         httpx.Response(200, json={"error": {"code": "maxlag"}}),
         httpx.Response(200, json={"query": {"pages": [{"title": "No url"}]}}),
         httpx.Response(200, json=["unexpected"]),
+        httpx.Response(200, json={"query": None}),
+        httpx.Response(200, json={"query": []}),
+        httpx.Response(200, json={"query": {"pages": ["unexpected"]}}),
         httpx.Response(200, text="<html>"),
         httpx.ReadTimeout("slow"),
     ],

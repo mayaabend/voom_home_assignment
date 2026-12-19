@@ -4,7 +4,7 @@ import aiosqlite
 
 from src.models.article import Topic
 from src.repositories import article_repository
-from src.services.topic_terms import AIRCRAFT_COLLISION_PATTERN, TOPIC_TERMS
+from src.services.topic_terms import MISLEADING_PHRASES, TOPIC_TERMS
 
 
 def _compile_terms(terms: tuple[str, ...]) -> re.Pattern[str]:
@@ -13,13 +13,13 @@ def _compile_terms(terms: tuple[str, ...]) -> re.Pattern[str]:
     return re.compile(rf"\b(?:{alternatives})\b", re.IGNORECASE)
 
 
-COLLISION_REPLACEMENT = "collision"
-
 TOPIC_PATTERNS = {topic: _compile_terms(terms) for topic, terms in TOPIC_TERMS.items()}
 
 
 def classify_topic(title: str, description: str | None) -> Topic:
-    text = AIRCRAFT_COLLISION_PATTERN.sub(COLLISION_REPLACEMENT, f"{title}\n{description or ''}")
+    text = f"{title}\n{description or ''}"
+    for phrase, replacement in MISLEADING_PHRASES:
+        text = phrase.sub(replacement, text)
     return next(
         (topic for topic, pattern in TOPIC_PATTERNS.items() if pattern.search(text)), Topic.OTHER
     )

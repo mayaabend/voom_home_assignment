@@ -113,6 +113,9 @@ async def test_journalist_with_exact_name_is_found(
         pytest.param([build_page(description="British politician")], id="other_job"),
         pytest.param([build_page(description="American film editor")], id="film_editor"),
         pytest.param([build_page(description=None)], id="no_description"),
+        pytest.param([build_page(description="American journalist (1904–1980)")], id="dead"),
+        pytest.param([build_page(description="Journalist (died 1980)")], id="dead_unknown_birth"),
+        pytest.param([build_page(description="Fictional reporter")], id="fictional"),
         pytest.param([build_page("Jane Smithson")], id="similar_name"),
         pytest.param([build_page(is_disambiguation=True)], id="disambiguation"),
         pytest.param(

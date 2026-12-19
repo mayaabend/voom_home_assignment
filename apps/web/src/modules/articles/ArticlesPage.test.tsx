@@ -219,3 +219,50 @@ test("a broken image is removed without hiding the article", async () => {
   expect(card.querySelector("img")).toBeNull();
   expect(card).toBeVisible();
 });
+
+test("a failed first update says what to check", async () => {
+  serveNews({
+    status: { last_success_at: null, is_latest_attempt_failed: true },
+  });
+  openPage();
+  expect(await screen.findByText("The first update failed")).toBeVisible();
+  expect(
+    screen.getByText(/Check NEWS_API_KEY and the server log/),
+  ).toBeVisible();
+  expect(
+    screen.queryByText(/stored articles|a few seconds/),
+  ).not.toBeInTheDocument();
+});
+
+test("checking again shows that it is working", async () => {
+  serveNews({ status: { last_success_at: null } });
+  openPage();
+  const button = await screen.findByRole("button", { name: "Check again" });
+  server.use(
+    http.get("*/api/articles", () => new Promise<never>(() => undefined)),
+  );
+  await userEvent.click(button);
+  expect(button).toBeDisabled();
+});
+
+test("the search box keeps focus after searching", async () => {
+  serveNews({ articles: [buildArticle()] });
+  const router = openPage();
+  const searchBox = await screen.findByRole("searchbox");
+  await userEvent.type(searchBox, "faa{Enter}");
+  await vi.waitFor(() => {
+    expect(router.state.location.search).toBe("?q=faa");
+  });
+  expect(screen.getByRole("searchbox")).toHaveFocus();
+});
+
+test("choosing a topic removes text that was not searched for", async () => {
+  serveNews({ articles: [buildArticle()] });
+  const router = openPage("/?q=faa");
+  await userEvent.type(await screen.findByRole("searchbox"), " rule");
+  await userEvent.click(screen.getByRole("link", { name: "Safety" }));
+  await vi.waitFor(() => {
+    expect(router.state.location.search).toBe("?q=faa&topic=safety");
+  });
+  expect(screen.getByRole("searchbox")).toHaveValue("faa");
+});
