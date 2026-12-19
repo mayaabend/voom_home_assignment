@@ -17,7 +17,7 @@ from src.common.constants import (
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env",
-        # .env.example lists every variable with no value, so a blank must mean "not set".
+        # .env.example leaves the keys blank, so a blank must mean "not set".
         env_ignore_empty=True,
         extra="ignore",
         # Validation errors print their input by default, which would reveal the API key.
