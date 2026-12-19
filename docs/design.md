@@ -5,15 +5,15 @@
 An app that keeps people interested in drones up to date. It collects worldwide drone news from
 News API, stores it, and lets people browse and search it through an HTTP API and a web page.
 
-General drone news mixes war reporting with news that matters to people who fly drones for work. The
-app stores all of it, then sorts it into topics so a reader can go straight to regulation, safety or
-industry news.
+A search for "drone" also returns adverts, games, music and stories that only mention drones. The app
+hides those. What remains mixes war reporting with news that matters to people who fly drones for work,
+so it is sorted into topics, and a reader can go straight to regulation, safety or industry news.
 
 ## Goals
 
 - Collect drone news continuously and keep it across restarts.
 - Serve the latest news over HTTP, filtered by keywords and topic.
-- Show it on one simple, searchable web page.
+- Show only drone news, on one simple, searchable web page.
 - Show what can be reliably found about an article's author.
 - Run locally with a few commands, and have automated tests.
 
@@ -23,7 +23,7 @@ industry news.
 - Full article text. News API supplies about 200 characters; the page links to the publisher.
 - Languages other than English in this version.
 - Article location. News API does not provide it.
-- AI features other than the author search (see [Next steps](#next-steps)).
+- AI features other than article classification and the author search (see [Next steps](#next-steps)).
 - Public deployment. News API's free plan allows development use only.
 
 ## What would make this a failure
@@ -58,6 +58,9 @@ News API ──> news client ──> ingestion service ──> repositories ─�
                                                         ▲
 Browser ──> routes ──> article / author services ───────┘
                               └──> Wikipedia and Claude clients
+
+After each fetch: classification service ──> Claude client
+                              └──> repositories ──> SQLite
 ```
 
 One FastAPI process runs the hourly fetch, the API and the built web page. It must run with a single
@@ -67,7 +70,7 @@ worker, otherwise each worker would fetch separately.
 apps/backend/src/
   main.py         app creation, startup and shutdown
   routes/         HTTP only
-  services/       ingestion, article search, topic rules, author lookup
+  services/       ingestion, classification, article search, word rules, author lookup
   repositories/   the only code that uses the database
   clients/        news_api, wikipedia, claude
   models/  common/
@@ -86,8 +89,10 @@ Dependencies point one way: routes → services → repositories and clients. A 
    `pypi.org` are excluded, because News API lists software package releases there as news.
 3. Remove broken characters, and skip articles with an unusable date, no title, a title of `[Removed]`, or a URL that is not `http` or `https`. One bad
    article does not fail the batch.
-4. Assign a topic and insert. The URL is unique, so an article already stored is left unchanged.
+4. Label with the word rules and insert. The URL is unique, so an article already stored is left unchanged.
 5. Record the finished attempt: time, success or failure, number of new articles, and error code.
+6. If `ANTHROPIC_API_KEY` is set, have Claude judge the articles that only have rule labels. A failure here
+   does not count as a failed fetch.
 
 The fetch runs in the background, so the API is available immediately. If it fails, the app logs the
 error, keeps serving stored articles and tries again at the next interval.
@@ -107,6 +112,9 @@ period, articles beyond the newest 100 can be missed. Articles are kept indefini
 | `description`, `content_snippet`, `author`, `image_url` | Optional |
 | `published_at`, `created_at` | UTC |
 | `topic` | One of the topics below |
+| `is_drone_news` | Whether the article is shown |
+| `classified_by` | `rules` or `claude` |
+| `classification_attempts` | Unusable answers from Claude so far |
 
 Indexed by `published_at` and by `topic, published_at`. An SQLite FTS5 index covers title, description
 and content snippet, using English word stemming so "drone" also finds "drones".
@@ -116,12 +124,17 @@ and content snippet, using English word stemming so "drone" also finds "drones".
 **author_searches** holds the result of each Claude web search, by author name and publisher: the summary
 and source links, or nothing when no reliable profile was found. Each author is searched and paid for once.
 
-Tables are created on startup if missing. There is no migration tool while there is one schema version.
+Tables and later columns are added on startup if missing. Changes this small do not need a migration tool.
 
-## Topics
+## Relevance and topics
 
-Each article gets one topic, from whole words and phrases in its title and description. Rules are
-checked in this order and the first match wins:
+Claude judges each article once, deciding whether it is drone news and which topic fits. Articles that are
+not drone news are hidden, not deleted. [article-classification.md](article-classification.md) has the
+definition, the failure handling and the measured accuracy.
+
+Until Claude has judged an article, or when there is no key, word rules decide. An article is drone news if
+its headline has a drone word. Its topic comes from whole words and phrases in the title and description.
+Topic rules are checked in this order and the first match wins:
 
 | Topic | Example terms |
 |---|---|
@@ -134,9 +147,11 @@ checked in this order and the first match wins:
 Military comes first so that war reporting stays out of the other topics. One exception: a drone that
 "strikes" a plane or helicopter counts as a collision, so it is a safety story unless something else in
 the text points to war. The terms live in their own file, apart from the matching logic.
-Topics are recalculated on startup, so a rule change also applies to stored articles.
+Rule labels are recalculated on startup, so a rule change also applies to stored articles that Claude has
+not judged.
 
-Some articles will be mislabelled. The default view shows all topics, so none are hidden.
+Some articles will be mislabelled. A wrong topic still appears in the default view, but an article wrongly
+judged not to be drone news is hidden.
 
 ## API
 
@@ -152,6 +167,7 @@ All endpoints are public and read-only, and the server listens on localhost by d
   search syntax. A blank query, or one with only punctuation, means no keyword filter. Maximum 200
   characters.
 - **Combining filters:** `q` and `topic` both apply.
+- **Hidden articles:** left out of every result and total. Their author endpoint returns 404.
 - **Paging:** 20 per page by default, 100 at most. A page past the end returns an empty list.
 - **Errors:** one format with a stable code and a safe message. An unknown article returns 404; invalid
   input returns 422.
@@ -239,7 +255,8 @@ OpenAPI schema.
 
 Settings are read in one typed module from environment variables or `.env`; `.env.example` lists them.
 `NEWS_API_KEY` is required when fetching is enabled, and its absence stops startup with a clear message.
-The key is sent in a header and never logged. `ANTHROPIC_API_KEY` is optional and turns on the Claude search.
+The key is sent in a header and never logged. `ANTHROPIC_API_KEY` is optional and turns on
+article classification and the Claude author search.
 
 **Sample mode:** `make demo` runs the app without a key. It turns fetching off and loads a small set of
 invented, clearly labelled articles into a separate database file.
@@ -266,7 +283,7 @@ lists the underlying commands.
 
 ## Testing
 
-- **Services:** topic order, byline cleaning, author matching, skipped articles, failed fetches, and no
+- **Services:** topic order, relevance rules, classification batches and failures, byline cleaning, author matching, skipped articles, failed fetches, and no
   fetch when the last one is recent.
 - **Repositories:** real temporary SQLite files, covering duplicates, search, paging and persistence.
 - **Clients:** mocked HTTP responses, including errors, timeouts and unexpected data. Tests never call
@@ -277,11 +294,9 @@ lists the underlying commands.
 
 ## Next steps
 
-1. **AI topic labels.** Hand-label a sample of articles, measure the keyword rules against it, and switch
-   to a language model only if it is clearly more accurate. Keep the rules as the fallback.
-2. **"Why this matters to operators" summaries** for regulation and safety news.
-3. **Alerts** for new articles matching a saved search.
-4. **Scaling:** move the fetcher to its own process and the data to PostgreSQL, and add OpenTelemetry
+1. **"Why this matters to operators" summaries** for regulation and safety news.
+2. **Alerts** for new articles matching a saved search.
+3. **Scaling:** move the fetcher to its own process and the data to PostgreSQL, and add OpenTelemetry
    tracing and metrics.
 
 ## Left to the builder

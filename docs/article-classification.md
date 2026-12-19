@@ -1,6 +1,6 @@
 # Article classification: design
 
-Status: approved. Extends [design.md](design.md), which will be updated when this is built.
+Status: built. Extends [design.md](design.md).
 
 ## Problem
 

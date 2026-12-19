@@ -3,8 +3,8 @@
 Collects worldwide drone news from [News API](https://newsapi.org), stores it, and lets you browse and
 search it on a web page or through an HTTP API.
 
-News about drones mixes war reporting with stories that matter to people who fly them for work. The app
-keeps everything and sorts it into topics, so you can go straight to regulation, safety or industry.
+A search for "drone" also returns adverts, games and stories that only mention drones, so the app hides
+those. It sorts the rest into topics, so you can go straight to regulation, safety or industry.
 
 ![The news page, showing search, topic filters and a list of articles](docs/screenshot.png)
 
@@ -28,9 +28,12 @@ make run
 
 The first fetch starts immediately and takes a few seconds. `.env.example` describes every setting.
 
-To look up authors who are not on Wikipedia, also set `ANTHROPIC_API_KEY`. This is optional and paid: Claude
-searches the web the first time you open an author, and the answer is saved. Four test searches cost about
-$0.10 each and took 3 to 7 seconds.
+For better results, also set `ANTHROPIC_API_KEY`. This is optional and paid, and turns on two features:
+
+- **Article classification:** Claude judges each new article once, deciding whether it is drone news and
+  which topic fits. This costs about $0.003 per 100 articles. Without a key, word rules decide.
+- **Author search:** Claude searches the web the first time you open an author who is not on Wikipedia, and
+  the answer is saved. Four test searches cost about $0.10 each and took 3 to 7 seconds.
 
 <details>
 <summary>Without make</summary>
@@ -73,8 +76,10 @@ the code breaks that order.
 
 - **SQLite.** One process writes about once an hour, so a single file with built-in full-text search is
   enough, and you can run the app without installing a database. Several servers would need PostgreSQL.
-- **Topics come from keyword rules.** They are easy to test and cost nothing to run, but they mislabel
-  some articles. The default view shows every topic, so nothing is hidden.
+- **Claude decides what counts as drone news, with word rules as the fallback.** On 52 hand-labelled
+  articles that were not used to write its instructions, Claude Haiku 5.5 made 4 relevance mistakes and the
+  rules 7. Opus 5.5 made 3 but costs about 40 times more. Hidden articles stay in the database, so mistakes
+  can be checked. [docs/article-classification.md](docs/article-classification.md) explains the choice.
 - **No author profile is better than the wrong one.** A Wikipedia page is shown only if the name matches
   exactly and the page describes a journalist. Most reporters have no such page, so Claude can search the
   web next. It must find a source that connects the person to the publisher, and the server drops any link
@@ -91,6 +96,8 @@ built in.
   use only.
 - News API supplies only the first 200 characters of an article, so search covers the title, description
   and that snippet.
+- Some articles are misjudged: an occasional advert is shown, and an occasional real story is hidden.
+- Article classification sends titles, descriptions and publisher names to Anthropic.
 - The author search sends the author's name and publisher to Anthropic. Reporters with no
   public profile are not found, and some sources, such as LinkedIn, need a login to check.
 - Wikipedia requires apps to send contact details. This one sends the repository's address; if you run
@@ -101,17 +108,16 @@ built in.
 ```bash
 make test    # backend and web page
 make lint    # formatting, lint and types
+make evaluate GROUP=test    # compare the word rules with Claude; needs a key and costs about $0.07
 ```
 
-Tests use real SQLite files and never call News API, Wikipedia or Claude.
+`make test` uses real SQLite files and never calls News API, Wikipedia or Claude.
 
 ## Next steps
 
-1. Label topics with a language model, after measuring it against the keyword rules on hand-labelled
-   articles.
-2. Summarize why a regulation or safety story matters to drone operators.
-3. Send alerts for new articles that match a saved search.
-4. Move fetching to its own process, use PostgreSQL, and add OpenTelemetry tracing.
+1. Summarize why a regulation or safety story matters to drone operators.
+2. Send alerts for new articles that match a saved search.
+3. Move fetching to its own process, use PostgreSQL, and add OpenTelemetry tracing.
 
 ## Credits
 
