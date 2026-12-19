@@ -1,3 +1,5 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -47,10 +49,30 @@ async def open_database(path: Path) -> aiosqlite.Connection:
     path.parent.mkdir(parents=True, exist_ok=True)
     connection = await aiosqlite.connect(path)
     connection.row_factory = aiosqlite.Row
-    await connection.executescript(SCHEMA)
+    try:
+        await connection.executescript(SCHEMA)
+    except BaseException:
+        # An open connection keeps its thread running, which would stop the process from exiting.
+        await connection.close()
+        raise
     return connection
+
+
+@asynccontextmanager
+async def transaction(db: aiosqlite.Connection) -> AsyncIterator[None]:
+    """Save everything or nothing.
+
+    The app shares one connection, so leftovers of a failed write would be saved by the next one.
+    """
+    try:
+        yield
+    except BaseException:
+        await db.rollback()
+        raise
+    await db.commit()
 
 
 def to_database_time(moment: datetime) -> str:
     """One fixed UTC format, so sorting the text also sorts by time."""
-    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+    utc_moment = moment.astimezone(UTC).replace(microsecond=0, tzinfo=None)
+    return f"{utc_moment.isoformat()}Z"

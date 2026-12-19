@@ -181,3 +181,13 @@ async def test_list_all_articles_returns_every_article(
 ) -> None:
     await insert_new_articles([make_article(), make_article()], db)
     assert len(await list_all_articles(db)) == 2
+
+
+async def test_failed_batch_stores_nothing(
+    db: aiosqlite.Connection, make_article: ArticleFactory
+) -> None:
+    first, second = make_article(), make_article(id="article-1")
+    with pytest.raises(aiosqlite.IntegrityError):
+        await insert_new_articles([first, second], db)
+    assert not db.in_transaction
+    assert await list_all_articles(db) == []

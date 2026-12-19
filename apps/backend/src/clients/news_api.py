@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from time import perf_counter
 from typing import Any
 
@@ -10,6 +11,7 @@ from pydantic import (
     Field,
     SecretStr,
     ValidationError,
+    field_validator,
 )
 
 from src.common.errors import NewsApiError
@@ -34,6 +36,20 @@ class NewsApiArticle(BaseModel):
     image_url: str | None = Field(default=None, validation_alias="urlToImage")
     source_name: str | None = Field(default=None, validation_alias=AliasPath("source", "name"))
     published_at: AwareDatetime = Field(validation_alias="publishedAt")
+
+    @field_validator("title", "url", "description", "content", "author", "image_url", "source_name")
+    @classmethod
+    def drop_broken_characters(cls, text: str | None) -> str | None:
+        # Text cut in the middle of an emoji leaves half a character, which cannot be stored.
+        return text.encode("utf-8", errors="ignore").decode("utf-8") if text else text
+
+    @field_validator("published_at")
+    @classmethod
+    def convert_to_utc(cls, published_at: datetime) -> datetime:
+        try:
+            return published_at.astimezone(UTC)
+        except OverflowError as error:
+            raise ValueError("date is outside the supported range") from error
 
 
 async def fetch_latest_articles(

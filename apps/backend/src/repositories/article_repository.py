@@ -2,7 +2,7 @@ import re
 
 import aiosqlite
 
-from src.common.database import to_database_time
+from src.common.database import to_database_time, transaction
 from src.models.article import Article, Topic
 
 ARTICLE_COLUMNS = (
@@ -13,27 +13,27 @@ NEWEST_FIRST = "ORDER BY published_at DESC, row_number DESC"
 
 
 async def insert_new_articles(articles: list[Article], db: aiosqlite.Connection) -> int:
-    cursor = await db.executemany(
-        f"INSERT INTO articles ({ARTICLE_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
-        "ON CONFLICT (url) DO NOTHING",
-        [
-            (
-                article.id,
-                article.url,
-                article.title,
-                article.source_name,
-                article.description,
-                article.content_snippet,
-                article.author,
-                article.image_url,
-                to_database_time(article.published_at),
-                to_database_time(article.created_at),
-                article.topic.value,
-            )
-            for article in articles
-        ],
-    )
-    await db.commit()
+    async with transaction(db):
+        cursor = await db.executemany(
+            f"INSERT INTO articles ({ARTICLE_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+            "ON CONFLICT (url) DO NOTHING",
+            [
+                (
+                    article.id,
+                    article.url,
+                    article.title,
+                    article.source_name,
+                    article.description,
+                    article.content_snippet,
+                    article.author,
+                    article.image_url,
+                    to_database_time(article.published_at),
+                    to_database_time(article.created_at),
+                    article.topic.value,
+                )
+                for article in articles
+            ],
+        )
     return max(cursor.rowcount, 0)
 
 
@@ -86,11 +86,11 @@ async def list_all_articles(db: aiosqlite.Connection) -> list[Article]:
 
 
 async def update_topics(topics_by_id: dict[str, Topic], db: aiosqlite.Connection) -> None:
-    await db.executemany(
-        "UPDATE articles SET topic = ? WHERE id = ?",
-        [(topic.value, article_id) for article_id, topic in topics_by_id.items()],
-    )
-    await db.commit()
+    async with transaction(db):
+        await db.executemany(
+            "UPDATE articles SET topic = ? WHERE id = ?",
+            [(topic.value, article_id) for article_id, topic in topics_by_id.items()],
+        )
 
 
 def _build_search_expression(text: str) -> str:

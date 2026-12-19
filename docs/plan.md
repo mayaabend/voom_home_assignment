@@ -282,15 +282,14 @@ async def test_fetch_logs_share_the_fetch_run_id(): ...
 
 ### Task 6: Articles and status API
 
-**Files:** Create `src/main.py`, `src/routes/{router,deps,exception_handlers,request_logging,articles,status}.py`, `src/services/{article_service,status_service}.py`, `tests/routes/{test_articles,test_status}.py`, `tests/test_main.py`. Modify `Makefile`.
+**Files:** Create `src/main.py`, `src/routes/{router,deps,exception_handlers,request_logging,articles,status}.py`, `src/services/{article_service,status_service}.py`, `tests/routes/{test_articles,test_status,test_request_handling,test_startup}.py`. Modify `Makefile`.
 
 **Interfaces:** Consumes Tasks 1–5. Produces:
 - `create_app(settings: Settings | None = None) -> FastAPI`, used by uvicorn as a factory
-- `get_db`, `get_http` and `get_app_settings` dependencies
+- `get_db` and `get_app_settings` dependencies
 - `article_service.list_articles(query, topic, page, page_size, db) -> tuple[list[Article], int]`
-- `article_service.get_article(article_id, db) -> Article`, raising `ArticleNotFoundError`
 - `ArticleResponse`: every `Article` field except `created_at`
-- `StatusResponse`: `last_success_at: datetime | None`, `is_latest_attempt_failed: bool`, `is_sample_mode: bool`
+- `CollectionStatus` (in `src/models/status.py`): `last_success_at: datetime | None`, `is_latest_attempt_failed: bool`, `is_sample_mode: bool`
 - Error body: `{"error": {"code": str, "message": str}}`
 
 - [x] **Step 1: Write failing tests** with `TestClient`, a pre-filled temporary database and a faked fetch.
@@ -323,7 +322,7 @@ def test_topics_are_recalculated_on_startup(): ...
 
 ### Task 7: Author information
 
-**Files:** Create `src/clients/wikipedia.py`, `src/models/author.py`, `src/services/author_service.py`, and tests for the client, service and route. Modify `src/routes/articles.py`.
+**Files:** Create `src/clients/wikipedia.py`, `src/models/author.py`, `src/services/author_service.py`, and tests for the client, service and route. Modify `src/routes/{articles,deps}.py` and `src/services/article_service.py`.
 
 **Interfaces:** Consumes Task 6. Produces:
 - `WikipediaPage`: `title: str`, `description: str | None`, `summary: str`, `url: str`, `is_disambiguation: bool`
@@ -331,6 +330,8 @@ def test_topics_are_recalculated_on_startup(): ...
 - `ProfileStatus(str, Enum)`: `found`, `no_match`, `not_a_person`, `unavailable`
 - `parse_person_name(byline: str | None, source_name: str) -> str | None`
 - `AuthorInfo(BaseModel, frozen)`: `name: str | None`, `profile_status: ProfileStatus`, `summary: str | None`, `profile_url: str | None`, `other_articles: list[Article]`
+- `get_http` dependency, returning the shared `httpx.AsyncClient` from `app.state.http`
+- `article_service.get_article(article_id, db) -> Article`, raising `ArticleNotFoundError`
 - `get_author_info(article_id: str, user_agent: str, http: httpx.AsyncClient, db) -> AuthorInfo`
 - `GET /api/articles/{article_id}/author` → `AuthorResponse`: `name: str | None`, `profile_status`, `summary: str | None`, `profile_url: str | None`, `other_articles: list[ArticleResponse]`
 
@@ -454,7 +455,7 @@ an article without an author has no author button
 
 ### Task 11: Ship it as one app
 
-**Files:** Create `.github/workflows/ci.yml`, `README.md`. Modify `src/main.py`, `tests/test_main.py`, `Makefile`.
+**Files:** Create `.github/workflows/ci.yml`, `README.md`. Modify `src/main.py`, `tests/routes/test_startup.py`, `Makefile`.
 
 - [ ] **Step 1: Write failing tests.**
 

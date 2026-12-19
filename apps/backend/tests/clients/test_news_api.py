@@ -161,3 +161,22 @@ async def test_logs_never_contain_the_api_key(
     assert entries[-1]["error_code"] == "news_api_unauthorized"
     assert API_KEY not in str(entries)
     assert "private upstream text" not in str(entries)
+
+
+@respx.mock
+async def test_text_cut_inside_an_emoji_is_cleaned(http: httpx.AsyncClient) -> None:
+    # Sent as raw JSON, because half an emoji cannot be encoded by the test itself.
+    raw_json = (
+        r'{"status": "ok", "articles": [{"title": "Drone \ud83d", "content": "Cut \ud83d",'
+        r' "publishedAt": "2026-12-18T10:30:00Z"}]}'
+    )
+    respx.get(NEWS_API_URL).mock(return_value=httpx.Response(200, text=raw_json))
+    (article,) = await fetch(http)
+    assert (article.title, article.content) == ("Drone ", "Cut ")
+
+
+@respx.mock
+async def test_date_outside_the_utc_range_is_skipped(http: httpx.AsyncClient) -> None:
+    impossible = build_raw_article(publishedAt="0001-01-01T00:00:00+01:00")
+    respx.get(NEWS_API_URL).mock(return_value=build_success(impossible, build_raw_article()))
+    assert len(await fetch(http)) == 1
