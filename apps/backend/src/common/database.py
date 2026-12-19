@@ -1,7 +1,9 @@
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from pathlib import Path
+from weakref import WeakKeyDictionary
 
 import aiosqlite
 
@@ -60,6 +62,9 @@ ADDED_ARTICLE_COLUMNS = {
     "classification_attempts": "INTEGER NOT NULL DEFAULT 0",
 }
 
+# One lock per connection, dropped together with it.
+_write_locks: WeakKeyDictionary[aiosqlite.Connection, asyncio.Lock] = WeakKeyDictionary()
+
 
 async def open_database(path: Path) -> aiosqlite.Connection:
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -89,13 +94,16 @@ async def transaction(db: aiosqlite.Connection) -> AsyncIterator[None]:
     """Save everything or nothing.
 
     The app shares one connection, so leftovers of a failed write would be saved by the next one.
+    Writes also take turns, because a rollback undoes everything unsaved on the connection,
+    including another write in progress. Nesting this would therefore wait forever.
     """
-    try:
-        yield
-    except BaseException:
-        await db.rollback()
-        raise
-    await db.commit()
+    async with _write_locks.setdefault(db, asyncio.Lock()):
+        try:
+            yield
+        except BaseException:
+            await db.rollback()
+            raise
+        await db.commit()
 
 
 def to_database_time(moment: datetime) -> str:

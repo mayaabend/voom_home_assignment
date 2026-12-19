@@ -1,3 +1,4 @@
+import asyncio
 import sqlite3
 import threading
 from contextlib import closing
@@ -84,6 +85,32 @@ async def test_transaction_saves_nothing_on_failure(db: aiosqlite.Connection) ->
             await db.execute(INSERT_RUN, ("same",))
     assert not db.in_transaction
     assert await count_runs(db) == 0
+
+
+async def test_failed_transaction_keeps_an_overlapping_write(db: aiosqlite.Connection) -> None:
+    has_first_written = asyncio.Event()
+    has_second_started = asyncio.Event()
+
+    async def write_successfully() -> None:
+        async with transaction(db):
+            await db.execute(INSERT_RUN, ("kept",))
+            has_first_written.set()
+            await has_second_started.wait()
+            # Give the second write time to fail while this one is unfinished.
+            await asyncio.sleep(0.05)
+
+    async def write_and_fail() -> None:
+        await has_first_written.wait()
+        has_second_started.set()
+        async with transaction(db):
+            await db.execute(INSERT_RUN, ("lost",))
+            raise ValueError("failed write")
+
+    outcomes = await asyncio.gather(write_successfully(), write_and_fail(), return_exceptions=True)
+    assert outcomes[0] is None
+    assert isinstance(outcomes[1], ValueError)
+    cursor = await db.execute("SELECT id FROM fetch_runs")
+    assert [row["id"] for row in await cursor.fetchall()] == ["kept"]
 
 
 def test_database_time_pads_early_years() -> None:
