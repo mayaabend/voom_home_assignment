@@ -1,0 +1,240 @@
+# Drone news: design
+
+## Intent
+
+An app that keeps people interested in drones up to date. It collects worldwide drone news from
+News API, stores it, and lets people browse and search it through an HTTP API and a web page.
+
+General drone news mixes war reporting with news that matters to people who fly drones for work. The
+app stores all of it, then sorts it into topics so a reader can go straight to regulation, safety or
+industry news.
+
+## Goals
+
+- Collect drone news continuously and keep it across restarts.
+- Serve the latest news over HTTP, filtered by keywords and topic.
+- Show it on one simple, searchable web page.
+- Show what can be reliably found about an article's author.
+- Run locally with a few commands, and have automated tests.
+
+## Non-goals
+
+- Accounts, saved searches, alerts or email digests.
+- Full article text. News API supplies about 200 characters; the page links to the publisher.
+- Languages other than English in this version.
+- Article location. News API does not provide it.
+- AI features (see [Next steps](#next-steps)).
+- Public deployment. News API's free plan allows development use only.
+
+## What would make this a failure
+
+- It is hard to start, or shows an empty page with no explanation.
+- It shows a biography of the wrong person.
+- It stops serving stored news because News API is down.
+- It presents delayed news as live.
+
+## Constraints
+
+The News API free plan allows 100 requests a day, delays articles by 24 hours, searches back about one
+month and returns at most 100 articles per request.
+
+## Approaches considered
+
+| Approach | Trade-off | Decision |
+|---|---|---|
+| FastAPI, SQLite and a small React page | Needs Python and Node, but keeps each part clear | **Chosen** |
+| FastAPI, SQLite and one plain HTML page | Fastest to build; page code gets messy with filters, paging and author details | Rejected |
+| Separate fetcher and API, PostgreSQL, Docker | Scales further; too much for about 24 fetches a day | Rejected for now |
+
+**Why SQLite:** one process writes about once an hour, and the data is small. SQLite needs no server,
+persists in one file and includes full-text search. PostgreSQL becomes the better choice when several
+servers must share the data. MongoDB adds a server without much benefit, since every article has the
+same fields.
+
+## Architecture
+
+```
+News API ──> news client ──> ingestion service ──> repositories ──> SQLite
+                                                        ▲
+Browser ──> routes ──> article / author services ───────┘
+                              └──> Wikipedia client
+```
+
+One FastAPI process runs the hourly fetch, the API and the built web page. It must run with a single
+worker, otherwise each worker would fetch separately.
+
+```
+apps/backend/src/
+  main.py         app creation, startup and shutdown
+  routes/         HTTP only
+  services/       ingestion, article search, topic rules, author lookup
+  repositories/   the only code that uses the database
+  clients/        news_api, wikipedia
+  models/  common/
+apps/backend/tests/
+apps/web/         React page
+```
+
+Dependencies point one way: routes → services → repositories and clients. A test enforces this.
+
+## Collecting news
+
+1. On startup, fetch if the last successful fetch is older than the interval. This stops repeated
+   restarts from using up the daily allowance. Then check again every interval (default: 60 minutes).
+2. Request the newest 100 English articles whose title or description matches
+   `drone OR drones OR UAV OR "unmanned aircraft"`. Query, language and interval are settings.
+3. Skip articles with no title, a title of `[Removed]`, or a URL that is not `http` or `https`. One bad
+   article does not fail the batch.
+4. Assign a topic and insert. The URL is unique, so an article already stored is left unchanged.
+5. Record the finished attempt: time, success or failure, number of new articles, and error code.
+
+The fetch runs in the background, so the API is available immediately. If it fails, the app logs the
+error, keeps serving stored articles and tries again at the next interval.
+
+**Accepted limits:** one request per fetch is enough for hourly use. After long downtime during a busy
+period, articles beyond the newest 100 can be missed. Articles are kept indefinitely.
+
+## Data
+
+**articles**
+
+| Field | Notes |
+|---|---|
+| `id` | UUID |
+| `url` | Unique |
+| `title`, `source_name` | Required |
+| `description`, `content_snippet`, `author`, `image_url` | Optional |
+| `published_at`, `created_at` | UTC |
+| `topic` | One of the topics below |
+
+Indexed by `published_at` and by `topic, published_at`. An SQLite FTS5 index covers title, description
+and content snippet, using English word stemming so "drone" also finds "drones".
+
+**fetch_runs** holds one row per finished fetch attempt, as described above.
+
+Tables are created on startup if missing. There is no migration tool while there is one schema version.
+
+## Topics
+
+Each article gets one topic, from whole words and phrases in its title and description. Rules are
+checked in this order and the first match wins:
+
+| Topic | Example terms |
+|---|---|
+| `military` | war, military, missile, strike, troops |
+| `regulation` | FAA, EASA, Part 107, Part 108, BVLOS, Remote ID, regulation, ban |
+| `safety` | crash, collision, near miss, injured, airport disruption |
+| `industry` | delivery, agriculture, mapping, inspection, startup, funding |
+| `other` | nothing matched |
+
+Military comes first so that war reporting stays out of the other topics. Rules live in one module.
+Topics are recalculated on startup, so a rule change also applies to stored articles.
+
+Some articles will be mislabelled. The default view shows all topics, so none are hidden.
+
+## API
+
+All endpoints are public and read-only, and the server listens on localhost by default.
+
+| Endpoint | Returns |
+|---|---|
+| `GET /api/articles?q=&topic=&page=&page_size=` | Articles, newest first, with the total count |
+| `GET /api/articles/{id}/author` | Author information for one article |
+| `GET /api/status` | Last successful fetch time, and whether the latest attempt failed |
+
+- **Keywords:** an article must contain every word in `q`. Input is treated as plain words, never as
+  search syntax. A blank query, or one with only punctuation, means no keyword filter. Maximum 200
+  characters.
+- **Combining filters:** `q` and `topic` both apply.
+- **Paging:** 20 per page by default, 100 at most. A page past the end returns an empty list.
+- **Errors:** one format with a stable code and a safe message. An unknown article returns 404; invalid
+  input returns 422.
+
+## Author information
+
+The `author` field is often an agency, an email address, several names or empty. Most reporters have no
+Wikipedia page, and names are shared, so the app prefers no answer to a wrong one.
+
+1. Clean the byline: remove a leading "By", and use the first person if several are listed.
+2. Do not look up bylines that are empty, a URL or email address, one word, or the same as the source.
+3. Search English Wikipedia. Accept a page only if its title is exactly the author's name (ignoring case
+   and any bracketed suffix), it is not a disambiguation page, and its short description names a
+   journalism role such as journalist, reporter, correspondent, editor or columnist.
+
+The response has the cleaned name, up to five other stored articles with the same byline, and a profile
+status:
+
+| Status | Meaning |
+|---|---|
+| `found` | Includes a short summary and a link to the Wikipedia page |
+| `no_match` | No page passed the checks |
+| `not_a_person` | The byline was not looked up |
+| `unavailable` | Wikipedia failed or timed out; the rest of the response still works |
+
+Even a match is presented as "Possible match from Wikipedia", since two journalists can share a name.
+
+## Web page
+
+```
+┌──────────────────────────────────────────────────────────┐
+│ Drone news                          Updated 12 min ago   │
+│ [ Search headlines...                        ] [Search]  │
+│ (All) (Regulation) (Safety) (Industry) (Military) (Other)│
+│ 143 articles · News API delivers articles 24 hours late  │
+├──────────────────────────────────────────────────────────┤
+│ [image]  Headline, linking to the publisher              │
+│          Source · 18 Dec 2026 · Regulation               │
+│          Short description...                            │
+│          By Jane Smith  <- opens author details          │
+├──────────────────────────────────────────────────────────┤
+│                 < Previous   Page 1 of 8   Next >        │
+└──────────────────────────────────────────────────────────┘
+```
+
+- Search, topic and page are kept in the URL, so results can be shared and the back button works.
+  Changing the search or topic returns to page 1.
+- Author details open inside the article card and load only when requested.
+- Separate states for loading, no news collected yet, no search results, and errors with a retry button.
+  A notice appears when the latest fetch failed.
+- Works on phones and with a keyboard. Missing or broken images do not break the layout.
+- Poppins font with a navy, blue and cyan palette, checked for readable contrast.
+
+The page uses React, TypeScript, Vite and React Router. API types are generated from the backend's
+OpenAPI schema.
+
+## Configuration
+
+Settings are read in one typed module from environment variables or `.env`; `.env.example` lists them.
+`NEWS_API_KEY` is required when fetching is enabled, and its absence stops startup with a clear message.
+The key is sent in a header and never logged.
+
+**Sample mode:** `make demo` runs the app without a key. It turns fetching off and loads a small set of
+invented, clearly labelled articles into a separate database file.
+
+## Commands
+
+A Makefile provides `make install`, `make run`, `make demo`, `make test` and `make lint`. The README also
+lists the underlying commands.
+
+## Testing
+
+- **Services:** topic order, byline cleaning, author matching, skipped articles, failed fetches, and no
+  fetch when the last one is recent.
+- **Repositories:** real temporary SQLite files, covering duplicates, search, paging and persistence.
+- **Clients:** mocked HTTP responses, including errors, timeouts and unexpected data. Tests never call
+  the real services.
+- **API:** filters, limits, error format and author statuses.
+- **Web page:** search, topic filter, paging, author details, and the empty and error states.
+- **CI:** formatting, linting, type checks, all tests and the web build.
+
+## Next steps
+
+1. **AI topic labels.** Hand-label a sample of articles, measure the keyword rules against it, and switch
+   to a language model only if it is clearly more accurate. Keep the rules as the fallback.
+2. **"Why this matters to operators" summaries** for regulation and safety news.
+3. **Alerts** for new articles matching a saved search.
+4. **Scaling:** move the fetcher to its own process and the data to PostgreSQL.
+
+## Left to the builder
+
+The full keyword lists, exact HTTP timeouts, visual spacing, and the choice of libraries not named here.
