@@ -35,20 +35,15 @@ async def run_fetch_loop(
     anthropic_client: AsyncAnthropic | None,
     db: aiosqlite.Connection,
 ) -> None:
-    """Fetch now or when due, then once per interval, until cancelled.
-
-    Classify at startup too, for articles stored before a key was added or while Claude was down.
-    """
-    await _classify_articles(anthropic_client, db)
+    """Fetch now or when due, then once per interval, until cancelled."""
     interval_minutes = settings.fetch_interval_minutes
     latest_success = await fetch_run_repository.get_latest_successful_run(db)
-    await sleep(
-        seconds_until_due(
-            latest_success.finished_at if latest_success else None,
-            datetime.now(UTC),
-            interval_minutes,
-        )
-    )
+    last_success_at = latest_success.finished_at if latest_success else None
+    if seconds_until_due(last_success_at, datetime.now(UTC), interval_minutes) > 0:
+        # Covers articles stored before a key was added or while Claude was down. A fetch that is
+        # already due goes first, because classifying can take minutes and runs after it anyway.
+        await _classify_articles(anthropic_client, db)
+    await sleep(seconds_until_due(last_success_at, datetime.now(UTC), interval_minutes))
     while True:
         try:
             await run_fetch(settings, http, db)

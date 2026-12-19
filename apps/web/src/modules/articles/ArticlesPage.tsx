@@ -112,6 +112,14 @@ function EmptyState({
       </div>
     );
   }
+  if (status.last_success_at) {
+    return (
+      <div className="message">
+        <h2>No drone news to show</h2>
+        <p>Collected articles that are not about drones are hidden.</p>
+      </div>
+    );
+  }
   return (
     <div className="message">
       <h2>No news collected yet</h2>

@@ -52,7 +52,7 @@ News API ──> store with word rules ──> Claude judges waiting articles �
 
 1. **Store first.** A fetch stores new articles as it does today. Word rules set the first relevance and
    topic, so an article is never lost or delayed because of Claude.
-2. **Then classify.** After each fetch, and once at startup, Claude judges articles that still have only a
+2. **Then classify.** After each fetch, and at startup when no fetch is due, Claude judges articles that still have only a
    rule-based answer, newest first: 25 per request and at most 100 per fetch. This also covers articles
    stored before this change, or before a key was added.
 3. **Save the answer.** Claude's relevance and topic replace the rule-based ones. Each article is judged

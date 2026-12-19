@@ -76,9 +76,9 @@ the code breaks that order.
 
 - **SQLite.** One process writes about once an hour, so a single file with built-in full-text search is
   enough, and you can run the app without installing a database. Several servers would need PostgreSQL.
-- **Claude decides what counts as drone news, with word rules as the fallback.** On 52 hand-labelled
+- **Claude decides what counts as drone news, with word rules as the fallback.** On 52
   articles that were not used to write its instructions, Claude Haiku 5.5 made 4 relevance mistakes and the
-  rules 7. Opus 5.5 made 3 but costs about 40 times more. Hidden articles stay in the database, so mistakes
+  rules 7. Claude drafted the correct answers, and a person reviewed the borderline ones. Opus 5.5 made 3 but costs about 40 times more. Hidden articles stay in the database, so mistakes
   can be checked. [docs/article-classification.md](docs/article-classification.md) explains the choice.
 - **No author profile is better than the wrong one.** A Wikipedia page is shown only if the name matches
   exactly and the page describes a journalist. Most reporters have no such page, so Claude can search the
@@ -96,7 +96,9 @@ built in.
   use only.
 - News API supplies only the first 200 characters of an article, so search covers the title, description
   and that snippet.
-- Some articles are misjudged: an occasional advert is shown, and an occasional real story is hidden.
+- Some articles are misjudged, so an occasional advert is shown and an occasional real story is hidden.
+  Without `ANTHROPIC_API_KEY` this is more common: the word rules hid 4 of the 26 real stories in that test.
+- Only drone news is shown. If you change `NEWS_QUERY` to another subject, its articles will be hidden.
 - Article classification sends titles, descriptions and publisher names to Anthropic.
 - The author search sends the author's name and publisher to Anthropic. Reporters with no
   public profile are not found, and some sources, such as LinkedIn, need a login to check.

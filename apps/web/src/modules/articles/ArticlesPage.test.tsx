@@ -162,6 +162,13 @@ test("explains that no news has been collected yet", async () => {
   ).toBeVisible();
 });
 
+test("explains that every collected article is hidden", async () => {
+  serveNews({ status: { last_success_at: "2026-12-19T12:00:00Z" } });
+  openPage();
+  expect(await screen.findByText("No drone news to show")).toBeVisible();
+  expect(screen.queryByText("No news collected yet")).not.toBeInTheDocument();
+});
+
 test("explains that a search has no results", async () => {
   serveNews();
   openPage("/?q=zeppelin");

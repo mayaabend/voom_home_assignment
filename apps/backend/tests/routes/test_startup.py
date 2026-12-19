@@ -1,6 +1,7 @@
 import asyncio
 import json
 import threading
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -13,6 +14,7 @@ from src.common.database import open_database
 from src.common.settings import Settings, get_settings
 from src.main import create_app
 from src.models.article import Topic
+from src.models.fetch_run import FetchRun
 from src.repositories.article_repository import list_waiting_articles
 from src.services.sample_service import SAMPLE_FILE
 from tests.conftest import ArticleFactory, LogReader
@@ -56,7 +58,14 @@ def test_shutdown_cancels_a_running_classification(
         return len(waiting_articles)
 
     monkeypatch.setattr(claude, "classify_articles", hang)
-    seed([make_article()])
+    recent_run = FetchRun(
+        id="run-1",
+        finished_at=datetime.now(UTC),
+        is_successful=True,
+        new_article_count=1,
+        error_code=None,
+    )
+    seed([make_article()], [recent_run])
     settings = app_settings.model_copy(update={"anthropic_api_key": SecretStr("claude-key")})
     with TestClient(create_app(settings)):
         assert is_classifying.wait(timeout=2)

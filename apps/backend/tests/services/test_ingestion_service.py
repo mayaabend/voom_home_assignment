@@ -283,7 +283,7 @@ def classification(db: aiosqlite.Connection, monkeypatch: pytest.MonkeyPatch) ->
     return fake_classification
 
 
-async def test_loop_classifies_at_startup_and_after_each_fetch(
+async def test_overdue_fetch_runs_before_classification(
     classification: FakeClassification,
     news: FakeNewsApi,
     settings: Settings,
@@ -292,11 +292,23 @@ async def test_loop_classifies_at_startup_and_after_each_fetch(
 ) -> None:
     news.outcomes = [[build_news()]]
     client = AsyncAnthropic(api_key="unused")
-    await run_loop_until_waits(1, settings, db, monkeypatch, client)
-    assert classification.stored_counts == [0]
     await run_loop_until_waits(2, settings, db, monkeypatch, client)
-    # Once more at startup, then after the fetch has stored its article.
-    assert classification.stored_counts == [0, 0, 1]
+    assert classification.stored_counts == [1]
+
+
+async def test_waiting_articles_are_classified_at_startup_when_no_fetch_is_due(
+    classification: FakeClassification,
+    news: FakeNewsApi,
+    settings: Settings,
+    db: aiosqlite.Connection,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    news.outcomes = [[build_news()]]
+    await fetch_once(settings, db)
+    client = AsyncAnthropic(api_key="unused")
+    await run_loop_until_waits(1, settings, db, monkeypatch, client)
+    assert classification.stored_counts == [1]
+    assert news.call_count == 1
 
 
 async def test_loop_without_a_claude_client_never_classifies(
@@ -327,4 +339,4 @@ async def test_classification_crash_does_not_stop_the_loop_or_fail_the_fetch(
     assert latest_run is not None
     assert latest_run.is_successful
     failures = [entry for entry in read_logs() if entry["event"] == "classification.pass_failed"]
-    assert [entry["error_type"] for entry in failures] == ["RuntimeError"] * 3
+    assert [entry["error_type"] for entry in failures] == ["RuntimeError"] * 2
