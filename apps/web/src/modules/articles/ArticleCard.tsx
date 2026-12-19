@@ -1,0 +1,43 @@
+import { useState } from "react";
+
+import type { Article } from "../../shared/api/client";
+import { formatDate } from "./formatTime";
+import { TOPIC_LABELS } from "./searchParams";
+
+export function ArticleCard({ article }: { article: Article }) {
+  const [isImageBroken, setIsImageBroken] = useState(false);
+  return (
+    <article className="card">
+      {article.image_url && !isImageBroken && (
+        <img
+          src={article.image_url}
+          alt=""
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => {
+            setIsImageBroken(true);
+          }}
+        />
+      )}
+      <div className="card-text">
+        <h2>
+          <a href={article.url} target="_blank" rel="noopener noreferrer">
+            {article.title}
+          </a>
+        </h2>
+        <p className="card-details">
+          <span>{article.source_name}</span>
+          <time dateTime={article.published_at}>
+            {formatDate(article.published_at)}
+          </time>
+          <span className="topic-badge" data-topic={article.topic}>
+            {TOPIC_LABELS[article.topic]}
+          </span>
+        </p>
+        {article.description && (
+          <p className="card-description">{article.description}</p>
+        )}
+      </div>
+    </article>
+  );
+}

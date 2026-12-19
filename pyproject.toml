@@ -31,6 +31,10 @@ extend-exclude = ["*.md"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "ANN", "B"]
 
+[tool.ruff.lint.per-file-ignores]
+# The script must extend the import path before importing the app.
+"apps/backend/scripts/*" = ["E402"]
+
 [tool.pyright]
 include = ["apps/backend"]
 extraPaths = ["apps/backend"]

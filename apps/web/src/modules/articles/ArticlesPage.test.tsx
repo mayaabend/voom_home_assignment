@@ -1,0 +1,221 @@
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
+import { createMemoryRouter } from "react-router";
+import { RouterProvider } from "react-router/dom";
+import { expect, test, vi } from "vitest";
+
+import { routes } from "../../app/routes";
+import { buildArticle, server, serveNews } from "../../test/server";
+
+function openPage(url = "/") {
+  const router = createMemoryRouter(routes, { initialEntries: [url] });
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+test("shows headlines with source, date and topic", async () => {
+  serveNews({
+    articles: [
+      buildArticle({
+        title: "Drone rule",
+        description: "It is late.",
+        topic: "safety",
+      }),
+    ],
+  });
+  openPage();
+  const card = await screen.findByRole("article");
+  expect(
+    within(card).getByRole("heading", { name: "Drone rule" }),
+  ).toBeVisible();
+  expect(card).toHaveTextContent("Example News");
+  expect(card).toHaveTextContent("18 Dec 2026");
+  expect(card).toHaveTextContent("Safety");
+  expect(card).toHaveTextContent("It is late.");
+});
+
+test("headline links to the publisher in a new tab", async () => {
+  serveNews({
+    articles: [
+      buildArticle({ title: "Drone rule", url: "https://example.com/rule" }),
+    ],
+  });
+  openPage();
+  const headline = await screen.findByRole("link", { name: /Drone rule/ });
+  expect(headline).toHaveAttribute("href", "https://example.com/rule");
+  expect(headline).toHaveAttribute("target", "_blank");
+  expect(headline).toHaveAttribute("rel", "noopener noreferrer");
+});
+
+test("shows the article count, update time and delay", async () => {
+  vi.useFakeTimers({ now: new Date("2026-12-19T12:00:00Z"), toFake: ["Date"] });
+  serveNews({ articles: [buildArticle()], total: 143 });
+  openPage();
+  expect(await screen.findByText("Updated 12 minutes ago")).toBeVisible();
+  expect(screen.getByText(/143 articles/)).toBeVisible();
+  expect(
+    screen.getByText(/News API delivers articles 24 hours late/),
+  ).toBeVisible();
+});
+
+test("searching puts the words in the URL and returns to page 1", async () => {
+  const searches = serveNews({ articles: [buildArticle()], total: 100 });
+  const router = openPage("/?topic=safety&page=3");
+  const searchBox = await screen.findByRole("searchbox", {
+    name: "Search headlines",
+  });
+  await userEvent.type(searchBox, "faa rule{Enter}");
+  await vi.waitFor(() => {
+    expect(router.state.location.search).toBe("?q=faa+rule&topic=safety");
+  });
+  expect(searches.at(-1)).toBe("?q=faa%20rule&topic=safety&page=1");
+});
+
+test("choosing a topic keeps the search and returns to page 1", async () => {
+  serveNews({ articles: [buildArticle()], total: 100 });
+  const router = openPage("/?q=faa&page=3");
+  const topics = await screen.findByRole("navigation", { name: "Topics" });
+  await userEvent.click(
+    within(topics).getByRole("link", { name: "Regulation" }),
+  );
+  await vi.waitFor(() => {
+    expect(router.state.location.search).toBe("?q=faa&topic=regulation");
+  });
+  expect(
+    within(topics).getByRole("link", { name: "Regulation" }),
+  ).toHaveAttribute("aria-current", "true");
+});
+
+test("the back button restores the previous search", async () => {
+  serveNews({ articles: [buildArticle()] });
+  const router = openPage("/?q=first");
+  const searchBox = await screen.findByRole("searchbox");
+  await userEvent.clear(searchBox);
+  await userEvent.type(searchBox, "second{Enter}");
+  await vi.waitFor(() => {
+    expect(router.state.location.search).toBe("?q=second");
+  });
+  await act(() => router.navigate(-1));
+  expect(await screen.findByRole("searchbox")).toHaveValue("first");
+});
+
+test("previous is disabled on the first page", async () => {
+  serveNews({ articles: [buildArticle()], total: 45 });
+  openPage("/?q=faa");
+  expect(await screen.findByText("Page 1 of 3")).toBeVisible();
+  expect(
+    screen.queryByRole("link", { name: "Previous" }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Next" })).toHaveAttribute(
+    "href",
+    "/?q=faa&page=2",
+  );
+});
+
+test("next is disabled on the last page", async () => {
+  serveNews({ articles: [buildArticle()], total: 45 });
+  openPage("/?page=3");
+  expect(await screen.findByText("Page 3 of 3")).toBeVisible();
+  expect(screen.queryByRole("link", { name: "Next" })).not.toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Previous" })).toHaveAttribute(
+    "href",
+    "/?page=2",
+  );
+});
+
+test("an invalid page and topic in the link still show news", async () => {
+  const searches = serveNews({
+    articles: [buildArticle({ title: "Drone rule" })],
+  });
+  openPage("/?page=abc&topic=sport");
+  expect(
+    await screen.findByRole("heading", { name: "Drone rule" }),
+  ).toBeVisible();
+  expect(searches).toEqual(["?page=1"]);
+});
+
+test("a page past the end offers a way back", async () => {
+  serveNews({ articles: [], total: 45 });
+  openPage("/?q=faa&page=9");
+  expect(await screen.findByText("No articles on this page")).toBeVisible();
+  expect(screen.getByRole("link", { name: "Go to page 1" })).toHaveAttribute(
+    "href",
+    "/?q=faa",
+  );
+});
+
+test("explains that no news has been collected yet", async () => {
+  serveNews({ status: { last_success_at: null } });
+  openPage();
+  expect(await screen.findByText("No news collected yet")).toBeVisible();
+  serveNews({ articles: [buildArticle({ title: "First news" })] });
+  await userEvent.click(screen.getByRole("button", { name: "Check again" }));
+  expect(
+    await screen.findByRole("heading", { name: "First news" }),
+  ).toBeVisible();
+});
+
+test("explains that a search has no results", async () => {
+  serveNews();
+  openPage("/?q=zeppelin");
+  expect(
+    await screen.findByText("No articles match your search"),
+  ).toBeVisible();
+  expect(screen.getByRole("link", { name: "Clear search" })).toHaveAttribute(
+    "href",
+    "/",
+  );
+});
+
+test("a server error can be retried", async () => {
+  serveNews();
+  server.use(
+    http.get("*/api/articles", () => new HttpResponse(null, { status: 500 })),
+  );
+  openPage();
+  expect(await screen.findByText("The news could not be loaded")).toBeVisible();
+  serveNews({ articles: [buildArticle({ title: "Back again" })] });
+  await userEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(
+    await screen.findByRole("heading", { name: "Back again" }),
+  ).toBeVisible();
+});
+
+test("says when the latest update failed", async () => {
+  serveNews({
+    articles: [buildArticle()],
+    status: { is_latest_attempt_failed: true },
+  });
+  openPage();
+  expect(
+    await screen.findByText(
+      "The latest update failed. Showing stored articles.",
+    ),
+  ).toBeVisible();
+});
+
+test("sample mode is labelled instead of showing an update time", async () => {
+  serveNews({
+    articles: [buildArticle()],
+    status: { is_sample_mode: true, last_success_at: null },
+  });
+  openPage();
+  expect(
+    await screen.findByText("Sample articles, not real news"),
+  ).toBeVisible();
+  expect(screen.queryByText(/Updated|24 hours late/)).not.toBeInTheDocument();
+});
+
+test("a broken image is removed without hiding the article", async () => {
+  serveNews({
+    articles: [buildArticle({ image_url: "https://example.com/broken.jpg" })],
+  });
+  openPage();
+  const card = await screen.findByRole("article");
+  const image = card.querySelector("img");
+  expect(image).toHaveAttribute("referrerpolicy", "no-referrer");
+  if (image) fireEvent.error(image);
+  expect(card.querySelector("img")).toBeNull();
+  expect(card).toBeVisible();
+});

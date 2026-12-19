@@ -1,7 +1,8 @@
-.PHONY: install run demo test lint
+.PHONY: install run demo test test-backend test-web lint lint-backend lint-web api-types
 
 install:
 	uv sync
+	npm ci --prefix apps/web
 
 run:
 	uv run uvicorn --app-dir apps/backend --factory src.main:create_app \
@@ -12,10 +13,26 @@ demo: export SAMPLE_MODE = true
 demo: export DATABASE_PATH = data/sample.db
 demo: run
 
-test:
+test: test-backend test-web
+
+test-backend:
 	uv run pytest
 
-lint:
+test-web:
+	npm test --prefix apps/web
+
+lint: lint-backend lint-web
+
+lint-backend:
 	uv run ruff check
 	uv run ruff format --check
 	uv run pyright
+
+lint-web:
+	npm run lint --prefix apps/web
+
+# Run after changing an API response, and commit the result.
+api-types:
+	uv run python apps/backend/scripts/export_openapi.py > apps/web/openapi.json
+	npm run api-types --prefix apps/web
+	rm apps/web/openapi.json

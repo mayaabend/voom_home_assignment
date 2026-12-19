@@ -1,0 +1,95 @@
+import {
+  Link,
+  useLoaderData,
+  useNavigation,
+  useRevalidator,
+} from "react-router";
+
+import { ArticleCard } from "./ArticleCard";
+import type { ArticlesPageData } from "./articlesLoader";
+import { formatTimeAgo } from "./formatTime";
+import { Pagination } from "./Pagination";
+import { SearchControls } from "./SearchControls";
+import { buildSearch } from "./searchParams";
+
+export function ArticlesPage() {
+  const pageData = useLoaderData<ArticlesPageData>();
+  const isLoading = useNavigation().state !== "idle";
+  const { search, articles, total, pageCount, status, loadedAt } = pageData;
+  return (
+    <>
+      <header>
+        <div className="header-content">
+          <h1>
+            <Link to="/">Drone news</Link>
+          </h1>
+          <p>
+            {status.is_sample_mode
+              ? "Sample articles, not real news"
+              : status.last_success_at &&
+                `Updated ${formatTimeAgo(status.last_success_at, loadedAt)}`}
+          </p>
+        </div>
+      </header>
+      <main aria-busy={isLoading}>
+        <SearchControls search={search} />
+        {status.is_latest_attempt_failed && (
+          <p role="status" className="notice">
+            The latest update failed. Showing stored articles.
+          </p>
+        )}
+        <p className="summary" aria-live="polite">
+          {total === 1 ? "1 article" : `${total.toLocaleString("en")} articles`}
+          {!status.is_sample_mode &&
+            " · News API delivers articles 24 hours late"}
+        </p>
+        {articles.length > 0 ? (
+          <>
+            <div className="articles">
+              {articles.map((article) => (
+                <ArticleCard key={article.id} article={article} />
+              ))}
+            </div>
+            <Pagination search={search} pageCount={pageCount} />
+          </>
+        ) : (
+          <EmptyState pageData={pageData} />
+        )}
+      </main>
+    </>
+  );
+}
+
+function EmptyState({
+  pageData: { search, total },
+}: {
+  pageData: ArticlesPageData;
+}) {
+  const revalidator = useRevalidator();
+  if (total > 0) {
+    return (
+      <div className="message">
+        <h2>No articles on this page</h2>
+        <Link to={`/${buildSearch({ ...search, page: 1 })}`}>Go to page 1</Link>
+      </div>
+    );
+  }
+  if (search.q || search.topic) {
+    return (
+      <div className="message">
+        <h2>No articles match your search</h2>
+        <p>Articles must contain every word you enter.</p>
+        <Link to="/">Clear search</Link>
+      </div>
+    );
+  }
+  return (
+    <div className="message">
+      <h2>No news collected yet</h2>
+      <p>The first update usually takes a few seconds.</p>
+      <button type="button" onClick={() => void revalidator.revalidate()}>
+        Check again
+      </button>
+    </div>
+  );
+}

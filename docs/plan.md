@@ -22,7 +22,7 @@
 | 6 | Articles and status API | Done |
 | 7 | Author information | Done |
 | 8 | Sample mode | Done |
-| 9 | News page | Not started |
+| 9 | News page | Done |
 | 10 | Author details on the page | Not started |
 | 11 | Ship it as one app | Not started |
 
@@ -401,8 +401,8 @@ def test_sample_mode_starts_without_key_and_never_fetches():
 - `parseSearchParams(params: URLSearchParams): { q: string; topic: Topic | null; page: number }`
 - `articlesLoader`, `ArticlesPage`, `ArticleCard({ article })`
 
-- [ ] **Step 1: Set up the web app.** Runtime: `react react-dom react-router openapi-fetch @fontsource/poppins`. Dev: `openapi-typescript vitest jsdom @testing-library/react @testing-library/user-event @testing-library/jest-dom msw eslint prettier`. Proxy `/api` to `127.0.0.1:8000` in development. Add `make api-types`, which exports the OpenAPI schema (using sample-mode settings) and regenerates `schema.d.ts`. Extend `make install`, `lint` and `test` to cover the web app.
-- [ ] **Step 2: Write failing tests** with MSW answering the API.
+- [x] **Step 1: Set up the web app.** Runtime: `react react-dom react-router openapi-fetch @fontsource/poppins`. Dev: `openapi-typescript vitest jsdom @testing-library/react @testing-library/user-event @testing-library/jest-dom msw eslint prettier`. Proxy `/api` to `127.0.0.1:8000` in development. Add `make api-types`, which exports the OpenAPI schema (using sample-mode settings) and regenerates `schema.d.ts`. Extend `make install`, `lint` and `test` to cover the web app.
+- [x] **Step 2: Write failing tests** with MSW answering the API.
 
 ```
 shows headlines with source, date and topic
@@ -421,10 +421,10 @@ sample mode shows "Sample articles, not real news" in place of the update time
 a broken image is removed without hiding the article
 ```
 
-- [ ] **Step 3: Run** `npm test --prefix apps/web` — expected: FAIL.
-- [ ] **Step 4: Implement** the layout in the design. Load data in the route loader and keep search, topic and page in the URL. Fixed copy: "News API delivers articles 24 hours late". Colours: navy `#164076`, blue `#3281ff`, cyan `#55ccde` as an accent only, background `#f5f5f6`; text must reach a 4.5:1 contrast ratio. Images use `loading="lazy"` and `referrerPolicy="no-referrer"`.
-- [ ] **Step 5: Check it in a browser.** Run `make demo` and `npm run dev --prefix apps/web`. Search, switch topics, change page and use the back button at desktop and phone widths. Expected: results and URL stay in step, and the layout does not overflow.
-- [ ] **Step 6: Run** `make lint test` — expected: all pass. **Commit:** `Add news page`
+- [x] **Step 3: Run** `npm test --prefix apps/web` — expected: FAIL.
+- [x] **Step 4: Implement** the layout in the design. Load data in the route loader and keep search, topic and page in the URL. Fixed copy: "News API delivers articles 24 hours late". Colours: navy `#164076`, blue `#3281ff`, cyan `#55ccde` as an accent only, background `#f5f5f6`; text must reach a 4.5:1 contrast ratio. Images use `loading="lazy"` and `referrerPolicy="no-referrer"`.
+- [x] **Step 5: Check it in a browser.** Run `make demo` and `npm run dev --prefix apps/web`. Search, switch topics, change page and use the back button at desktop and phone widths. Expected: results and URL stay in step, and the layout does not overflow.
+- [x] **Step 6: Run** `make lint test` — expected: all pass. **Commit:** `Add news page`
 
 ---
 
