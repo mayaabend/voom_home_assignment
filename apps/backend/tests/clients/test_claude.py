@@ -6,7 +6,12 @@ import httpx2
 import pytest
 from anthropic import AsyncAnthropic, DefaultAsyncHttpxClient
 
-from src.clients.claude import ClassificationAnswer, classify_articles, find_author_profile
+from src.clients.claude import (
+    AuthorAnswer,
+    ClassificationAnswer,
+    classify_articles,
+    find_author_profile,
+)
 from src.common.errors import AuthorSearchError, ClassificationError
 from src.common.logger import configure_logging
 from src.models.article import Article, ArticleLabel, Topic
@@ -77,7 +82,8 @@ def build_body(*content: dict[str, Any], stop_reason: str = "tool_use") -> dict[
 
 async def search(body: dict[str, Any]) -> WebProfile | None:
     async with build_client(lambda _: httpx2.Response(200, json=body)) as client:
-        return await find_author_profile("Jane Smith", "Example News", client)
+        answer = await find_author_profile("Jane Smith", "Example News", "test-model", client)
+    return answer.profile
 
 
 async def test_profile_is_returned_with_its_sources() -> None:
@@ -85,6 +91,13 @@ async def test_profile_is_returned_with_its_sources() -> None:
     assert await search(body) == WebProfile(
         summary="Jane Smith covers aviation for Example News.", source_urls=[AUTHOR_PAGE]
     )
+
+
+async def test_answer_counts_tokens_and_searches() -> None:
+    body = build_body(build_search(AUTHOR_PAGE), build_answer(is_reliable_match=False))
+    async with build_client(lambda _: httpx2.Response(200, json=body)) as client:
+        answer = await find_author_profile("Jane Smith", "Example News", "test-model", client)
+    assert answer == AuthorAnswer(profile=None, input_tokens=900, output_tokens=80, search_count=1)
 
 
 async def test_request_names_the_author_and_publisher_and_limits_searches() -> None:
@@ -95,8 +108,9 @@ async def test_request_names_the_author_and_publisher_and_limits_searches() -> N
         return httpx2.Response(200, json=build_body(build_search(AUTHOR_PAGE), build_answer()))
 
     async with build_client(answer) as client:
-        await find_author_profile("Jane Smith", "Example News", client)
+        await find_author_profile("Jane Smith", "Example News", "test-model", client)
     (request,) = requests
+    assert request["model"] == "test-model"
     message = request["messages"][0]["content"]
     assert "Jane Smith" in message
     assert "Example News" in message
@@ -171,7 +185,7 @@ async def test_failure_raises_and_is_logged_without_private_details(
     configure_logging("DEBUG")
     async with build_client(lambda _: response) as client:
         with pytest.raises(AuthorSearchError):
-            await find_author_profile("Jane Smith", "Example News", client)
+            await find_author_profile("Jane Smith", "Example News", "test-model", client)
     (entry,) = read_logs()
     assert entry["event"] == "claude.request_failed"
     assert entry["error_code"] == "author_search_unavailable"
@@ -186,7 +200,7 @@ async def test_timeout_raises_author_search_error() -> None:
 
     async with build_client(time_out) as client:
         with pytest.raises(AuthorSearchError):
-            await find_author_profile("Jane Smith", "Example News", client)
+            await find_author_profile("Jane Smith", "Example News", "test-model", client)
 
 
 async def test_success_logs_what_the_search_cost(read_logs: LogReader) -> None:

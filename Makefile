@@ -1,4 +1,4 @@
-.PHONY: install build-web run demo test test-backend test-web lint lint-backend lint-web api-types evaluate
+.PHONY: install build-web run demo test test-backend test-web lint lint-backend lint-web api-types evaluate evaluate-authors
 
 install:
 	uv sync
@@ -44,3 +44,7 @@ api-types:
 GROUP ?= test
 evaluate:
 	PYTHONPATH=apps/backend uv run python -m evaluation.evaluate_classifier $(GROUP)
+
+# Compares Claude Opus and Sonnet on the author search. Costs about $2.60 on every run.
+evaluate-authors:
+	PYTHONPATH=apps/backend uv run python -m evaluation.evaluate_author_search

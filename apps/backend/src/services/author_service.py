@@ -116,7 +116,9 @@ async def _search_web(
     search = await author_search_repository.get_author_search(name, publisher, db)
     if search is None:
         try:
-            web_profile = await claude.find_author_profile(name, publisher, anthropic_client)
+            answer = await claude.find_author_profile(
+                name, publisher, claude.AUTHOR_MODEL, anthropic_client
+            )
         except AuthorSearchError:
             # The client has logged it. Nothing is saved, so the next request tries again.
             return AuthorProfile(ProfileStatus.UNAVAILABLE)
@@ -124,7 +126,7 @@ async def _search_web(
         search = AuthorSearch(
             author_name=name,
             publisher=publisher,
-            profile=web_profile,
+            profile=answer.profile,
             searched_at=datetime.now(UTC),
         )
         await author_search_repository.insert_author_search(search, db)
