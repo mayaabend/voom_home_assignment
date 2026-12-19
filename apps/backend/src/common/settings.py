@@ -9,6 +9,7 @@ from src.common.constants import (
     DEFAULT_FETCH_INTERVAL_MINUTES,
     DEFAULT_NEWS_LANGUAGE,
     DEFAULT_NEWS_QUERY,
+    DEFAULT_WIKIPEDIA_USER_AGENT,
     MIN_FETCH_INTERVAL_MINUTES,
 )
 
@@ -31,7 +32,7 @@ class Settings(BaseSettings):
     )
     database_path: Path = Path("data/news.db")
     web_dist_path: Path = Path("apps/web/dist")
-    wikipedia_user_agent: str = "drone-news/1.0"
+    wikipedia_user_agent: str = DEFAULT_WIKIPEDIA_USER_AGENT
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     sample_mode: bool = False
 

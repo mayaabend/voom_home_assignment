@@ -59,6 +59,8 @@ def test_documented_defaults_apply(monkeypatch: pytest.MonkeyPatch) -> None:
     assert settings.fetch_interval_minutes == 60
     assert settings.news_language == "en"
     assert settings.news_query == 'drone OR drones OR UAV OR "unmanned aircraft"'
+    # Wikipedia refuses apps that do not say how to contact their owner.
+    assert "(https://github.com/mayaabend/voom_home_assignment)" in settings.wikipedia_user_agent
 
 
 def test_env_example_lists_every_setting() -> None:

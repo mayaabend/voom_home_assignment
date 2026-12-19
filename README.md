@@ -85,8 +85,8 @@ built in.
   use only.
 - News API supplies only the first 200 characters of an article, so search covers the title, description
   and that snippet.
-- Wikipedia refuses requests without contact details. Put some in `WIKIPEDIA_USER_AGENT` to see author
-  profiles; without them the page says the profile is unavailable.
+- Wikipedia requires apps to send contact details. This one sends the repository's address; if you run
+  your own copy, put your own in `WIKIPEDIA_USER_AGENT`.
 
 ## Tests
 
