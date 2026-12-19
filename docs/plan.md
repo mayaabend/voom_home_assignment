@@ -23,7 +23,7 @@
 | 7 | Author information | Done |
 | 8 | Sample mode | Done |
 | 9 | News page | Done |
-| 10 | Author details on the page | Not started |
+| 10 | Author details on the page | Done |
 | 11 | Ship it as one app | Not started |
 
 Status is `Not started`, `In progress`, `Done` or `Blocked`. Update it, and tick the task's steps, in the same commit as the work. A new session resumes from this table.
@@ -434,7 +434,7 @@ a broken image is removed without hiding the article
 
 **Interfaces:** Consumes the Task 7 endpoint and `apiClient`. Produces `AuthorPanel({ articleId })`.
 
-- [ ] **Step 1: Write failing tests.**
+- [x] **Step 1: Write failing tests.**
 
 ```
 author details are requested only after the author is clicked
@@ -448,9 +448,9 @@ a failed request shows a retry button
 an article without an author has no author button
 ```
 
-- [ ] **Step 2: Run** the file — expected: FAIL.
-- [ ] **Step 3: Implement**, after running `make api-types`.
-- [ ] **Step 4: Run** `make lint test` — expected: all pass. **Commit:** `Show author details`
+- [x] **Step 2: Run** the file — expected: FAIL.
+- [x] **Step 3: Implement**, after running `make api-types`.
+- [x] **Step 4: Run** `make lint test` — expected: all pass. **Commit:** `Show author details`
 
 ---
 

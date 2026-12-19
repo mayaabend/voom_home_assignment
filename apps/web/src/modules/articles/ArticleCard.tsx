@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import type { Article } from "../../shared/api/client";
+import { AuthorDetails } from "./AuthorDetails";
 import { formatDate } from "./formatTime";
 import { TOPIC_LABELS } from "./searchParams";
 
@@ -36,6 +37,12 @@ export function ArticleCard({ article }: { article: Article }) {
         </p>
         {article.description && (
           <p className="card-description">{article.description}</p>
+        )}
+        {article.author?.trim() && (
+          <AuthorDetails
+            articleId={article.id}
+            byline={article.author.trim()}
+          />
         )}
       </div>
     </article>

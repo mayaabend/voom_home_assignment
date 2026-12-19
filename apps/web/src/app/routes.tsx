@@ -3,6 +3,7 @@ import { Outlet, type RouteObject, ScrollRestoration } from "react-router";
 import {
   articlesLoader,
   ArticlesPage,
+  authorLoader,
   LoadErrorPage,
 } from "../modules/articles";
 
@@ -34,6 +35,8 @@ export const routes: RouteObject[] = [
         element: <ArticlesPage />,
         errorElement: <LoadErrorPage />,
       },
+      // Has no page of its own: article cards load it when an author is opened.
+      { path: "/articles/:articleId/author", loader: authorLoader },
     ],
   },
 ];
