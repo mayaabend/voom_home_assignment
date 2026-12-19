@@ -7,9 +7,14 @@ import type { AuthorData } from "./authorLoader";
 interface AuthorDetailsProps {
   articleId: string;
   byline: string;
+  publisher: string;
 }
 
-export function AuthorDetails({ articleId, byline }: AuthorDetailsProps) {
+export function AuthorDetails({
+  articleId,
+  byline,
+  publisher,
+}: AuthorDetailsProps) {
   const [isOpen, setIsOpen] = useState(false);
   const fetcher = useFetcher<AuthorData>();
   const panelId = useId();
@@ -37,9 +42,15 @@ export function AuthorDetails({ articleId, byline }: AuthorDetailsProps) {
       >
         {isOpen &&
           (fetcher.state === "loading" || !fetcher.data ? (
-            <p>Loading author details…</p>
+            <p>
+              Looking up the author. The first time can take several seconds…
+            </p>
           ) : (
-            <AuthorPanel author={fetcher.data.author} onRetry={loadAuthor} />
+            <AuthorPanel
+              author={fetcher.data.author}
+              publisher={publisher}
+              onRetry={loadAuthor}
+            />
           ))}
       </div>
     </div>
@@ -48,10 +59,11 @@ export function AuthorDetails({ articleId, byline }: AuthorDetailsProps) {
 
 interface AuthorPanelProps {
   author: AuthorInfo | null;
+  publisher: string;
   onRetry: () => void;
 }
 
-function AuthorPanel({ author, onRetry }: AuthorPanelProps) {
+function AuthorPanel({ author, publisher, onRetry }: AuthorPanelProps) {
   const retryButton = (
     <button type="button" onClick={onRetry}>
       Try again
@@ -69,6 +81,18 @@ function AuthorPanel({ author, onRetry }: AuthorPanelProps) {
     <>
       <AuthorProfile author={author} />
       {author.profile_status === "unavailable" && retryButton}
+      <p>
+        {`Published by ${publisher} · ${formatArticleCount(author.stored_article_count)}`}
+      </p>
+      {author.name && (
+        <a
+          href={buildWebSearchUrl(author.name, publisher)}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Search the web for {author.name}
+        </a>
+      )}
       {author.other_articles.length > 0 && (
         <>
           <h3>More stored articles by this author</h3>
@@ -87,6 +111,33 @@ function AuthorPanel({ author, onRetry }: AuthorPanelProps) {
   );
 }
 
+function formatArticleCount(count: number): string {
+  return `${count} stored ${count === 1 ? "article" : "articles"}`;
+}
+
+function buildWebSearchUrl(name: string, publisher: string): string {
+  const query = encodeURIComponent(`"${name}" ${publisher}`);
+  return `https://www.google.com/search?q=${query}`;
+}
+
+function getSiteName(url: string): string {
+  return new URL(url).hostname.replace(/^www\./, "");
+}
+
+/** Numbers repeated sites, so every link has its own name. */
+function nameSource(urls: string[], index: number, url: string): string {
+  const siteName = getSiteName(url);
+  const earlierCount = urls
+    .slice(0, index)
+    .filter((earlierUrl) => getSiteName(earlierUrl) === siteName).length;
+  return earlierCount === 0 ? siteName : `${siteName} (${earlierCount + 1})`;
+}
+
+const PROFILE_HEADINGS = {
+  wikipedia: "Possible match from Wikipedia",
+  web_search: "Possible match, found by AI web search",
+};
+
 const MISSING_PROFILE_MESSAGES = {
   no_match: "No reliable author profile found",
   not_a_person: "This byline does not name a person",
@@ -99,13 +150,18 @@ function AuthorProfile({ author }: { author: AuthorInfo }) {
   }
   return (
     <>
-      <h3>Possible match from Wikipedia</h3>
-      <p>{author.summary}</p>
-      {author.profile_url && (
-        <a href={author.profile_url} target="_blank" rel="noopener noreferrer">
-          Read more on Wikipedia
-        </a>
+      {author.profile_source && (
+        <h3>{PROFILE_HEADINGS[author.profile_source]}</h3>
       )}
+      <p>{author.summary}</p>
+      <p className="author-sources">
+        Sources:
+        {author.source_urls.map((url, index) => (
+          <a key={url} href={url} target="_blank" rel="noopener noreferrer">
+            {nameSource(author.source_urls, index, url)}
+          </a>
+        ))}
+      </p>
     </>
   );
 }

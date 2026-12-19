@@ -1,10 +1,11 @@
 import asyncio
 from collections.abc import AsyncIterator
-from contextlib import asynccontextmanager, suppress
+from contextlib import AbstractAsyncContextManager, asynccontextmanager, nullcontext, suppress
 from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
+from anthropic import AsyncAnthropic
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
@@ -31,14 +32,19 @@ async def run_lifespan(app: FastAPI) -> AsyncIterator[None]:
         if settings.sample_mode:
             await load_sample_articles(datetime.now(UTC), db)
         await reclassify_articles(db)
-        async with httpx.AsyncClient() as http:
+        async with httpx.AsyncClient() as http, open_anthropic_client(settings) as anthropic_client:
             app.state.http = http
+            app.state.anthropic_client = anthropic_client
             fetch_task = (
                 None
                 if settings.sample_mode
                 else asyncio.create_task(run_fetch_loop(settings, http, db))
             )
-            logger.info("app.started", is_sample_mode=settings.sample_mode)
+            logger.info(
+                "app.started",
+                is_sample_mode=settings.sample_mode,
+                is_author_search_enabled=anthropic_client is not None,
+            )
             try:
                 yield
             finally:
@@ -49,6 +55,14 @@ async def run_lifespan(app: FastAPI) -> AsyncIterator[None]:
     finally:
         await db.close()
         logger.info("app.stopped")
+
+
+def open_anthropic_client(settings: Settings) -> AbstractAsyncContextManager[AsyncAnthropic | None]:
+    # Sample authors are invented, so paying to search for them would be a waste.
+    if settings.anthropic_api_key is None or settings.sample_mode:
+        return nullcontext()
+    # Automatic retries would multiply the wait and the cost; the page has a "Try again" button.
+    return AsyncAnthropic(api_key=settings.anthropic_api_key.get_secret_value(), max_retries=0)
 
 
 def load_settings_or_exit() -> Settings:

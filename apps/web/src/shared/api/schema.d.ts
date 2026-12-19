@@ -89,10 +89,13 @@ export interface components {
             /** Name */
             name: string | null;
             profile_status: components["schemas"]["ProfileStatus"];
+            profile_source: components["schemas"]["ProfileSource"] | null;
             /** Summary */
             summary: string | null;
-            /** Profile Url */
-            profile_url: string | null;
+            /** Source Urls */
+            source_urls: string[];
+            /** Stored Article Count */
+            stored_article_count: number;
             /** Other Articles */
             other_articles: components["schemas"]["ArticleResponse"][];
         };
@@ -127,6 +130,11 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
+        /**
+         * ProfileSource
+         * @enum {string}
+         */
+        ProfileSource: "wikipedia" | "web_search";
         /**
          * ProfileStatus
          * @enum {string}

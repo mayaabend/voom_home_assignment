@@ -32,11 +32,12 @@ class Settings(BaseSettings):
     )
     database_path: Path = Path("data/news.db")
     web_dist_path: Path = Path("apps/web/dist")
+    anthropic_api_key: SecretStr | None = None
     wikipedia_user_agent: str = DEFAULT_WIKIPEDIA_USER_AGENT
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     sample_mode: bool = False
 
-    @field_validator("news_api_key", mode="before")
+    @field_validator("news_api_key", "anthropic_api_key", mode="before")
     @classmethod
     def treat_blank_key_as_missing(cls, api_key: object) -> object:
         return (api_key.strip() or None) if isinstance(api_key, str) else api_key

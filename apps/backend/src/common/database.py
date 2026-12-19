@@ -42,6 +42,15 @@ CREATE TABLE IF NOT EXISTS fetch_runs (
     error_code TEXT
 );
 CREATE INDEX IF NOT EXISTS fetch_runs_by_date ON fetch_runs (finished_at DESC);
+
+CREATE TABLE IF NOT EXISTS author_searches (
+    author_name TEXT NOT NULL,
+    publisher TEXT NOT NULL,
+    summary TEXT,
+    source_urls TEXT NOT NULL,
+    searched_at TEXT NOT NULL,
+    PRIMARY KEY (author_name, publisher)
+);
 """
 
 

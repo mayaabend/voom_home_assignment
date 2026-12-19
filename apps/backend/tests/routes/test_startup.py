@@ -1,7 +1,9 @@
 from pathlib import Path
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
 from src.common.settings import Settings, get_settings
 from src.main import create_app
@@ -96,3 +98,23 @@ def test_api_still_works_when_page_is_not_built(
         assert client.get("/api/status").status_code == 200
         assert client.get("/").status_code == 404
     assert "web.build_missing" in [entry["event"] for entry in read_logs()]
+
+
+def test_claude_is_off_without_a_key(client: TestClient) -> None:
+    assert get_started_app(client).state.anthropic_client is None
+
+
+@pytest.mark.parametrize(("is_sample_mode", "is_enabled"), [(False, True), (True, False)])
+def test_claude_needs_a_key_and_real_authors(
+    is_sample_mode: bool, is_enabled: bool, app_settings: Settings
+) -> None:
+    settings = app_settings.model_copy(
+        update={"anthropic_api_key": SecretStr("claude-key"), "sample_mode": is_sample_mode}
+    )
+    with TestClient(create_app(settings)) as client:
+        assert (get_started_app(client).state.anthropic_client is not None) is is_enabled
+
+
+def get_started_app(client: TestClient) -> FastAPI:
+    assert isinstance(client.app, FastAPI)
+    return client.app

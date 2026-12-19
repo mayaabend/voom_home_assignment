@@ -32,7 +32,7 @@ def test_level_filters_lower_messages(capsys: pytest.CaptureFixture[str]) -> Non
     assert capsys.readouterr().err == ""
 
 
-@pytest.mark.parametrize("library_name", ["httpx", "httpcore", "aiosqlite"])
+@pytest.mark.parametrize("library_name", ["httpx", "httpx2", "httpcore", "aiosqlite", "anthropic"])
 def test_libraries_do_not_log_private_details(
     library_name: str, capsys: pytest.CaptureFixture[str]
 ) -> None:

@@ -8,14 +8,16 @@ import pytest
 SOURCE_ROOT = Path(__file__).parents[1] / "src"
 
 FORBIDDEN_IMPORTS: dict[str, tuple[str, ...]] = {
-    "routes": ("src.repositories", "src.clients", "aiosqlite", "httpx"),
+    "routes": ("src.repositories", "src.clients", "aiosqlite", "httpx", "anthropic"),
     "services": ("src.routes", "fastapi", "starlette"),
-    "repositories": ("src.routes", "src.services", "src.clients", "fastapi", "httpx"),
+    "repositories": ("src.routes", "src.services", "src.clients", "fastapi", "httpx", "anthropic"),
     "clients": ("src.routes", "src.services", "src.repositories", "fastapi", "aiosqlite"),
 }
 
 # FastAPI resolves dependency annotations at runtime, so deps.py needs the real types.
-ALLOWED_EXCEPTIONS: dict[str, tuple[str, ...]] = {"routes/deps.py": ("aiosqlite", "httpx")}
+ALLOWED_EXCEPTIONS: dict[str, tuple[str, ...]] = {
+    "routes/deps.py": ("aiosqlite", "httpx", "anthropic")
+}
 
 
 def find_imported_modules(tree: ast.AST) -> set[str]:
@@ -79,6 +81,7 @@ def test_source_follows_layer_rules() -> None:
         ("routes/articles.py", "from src.repositories import article_repository"),
         ("routes/articles.py", "from src import clients"),
         ("routes/articles.py", "import httpx"),
+        ("routes/articles.py", "from anthropic import AsyncAnthropic"),
         ("services/article_service.py", "from fastapi import HTTPException"),
         ("services/article_service.py", "import httpx\nhttpx.AsyncClient()"),
         ("repositories/article_repository.py", "from src.services import topic_service"),

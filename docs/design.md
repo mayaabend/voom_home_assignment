@@ -23,7 +23,7 @@ industry news.
 - Full article text. News API supplies about 200 characters; the page links to the publisher.
 - Languages other than English in this version.
 - Article location. News API does not provide it.
-- AI features (see [Next steps](#next-steps)).
+- AI features other than the author search (see [Next steps](#next-steps)).
 - Public deployment. News API's free plan allows development use only.
 
 ## What would make this a failure
@@ -57,7 +57,7 @@ same fields.
 News API ──> news client ──> ingestion service ──> repositories ──> SQLite
                                                         ▲
 Browser ──> routes ──> article / author services ───────┘
-                              └──> Wikipedia client
+                              └──> Wikipedia and Claude clients
 ```
 
 One FastAPI process runs the hourly fetch, the API and the built web page. It must run with a single
@@ -69,7 +69,7 @@ apps/backend/src/
   routes/         HTTP only
   services/       ingestion, article search, topic rules, author lookup
   repositories/   the only code that uses the database
-  clients/        news_api, wikipedia
+  clients/        news_api, wikipedia, claude
   models/  common/
 apps/backend/tests/
 apps/web/         React page
@@ -112,6 +112,9 @@ Indexed by `published_at` and by `topic, published_at`. An SQLite FTS5 index cov
 and content snippet, using English word stemming so "drone" also finds "drones".
 
 **fetch_runs** holds one row per finished fetch attempt, as described above.
+
+**author_searches** holds the result of each Claude web search, by author name and publisher: the summary
+and source links, or nothing when no reliable profile was found. Each author is searched and paid for once.
 
 Tables are created on startup if missing. There is no migration tool while there is one schema version.
 
@@ -165,20 +168,38 @@ Wikipedia page, and names are shared, so the app prefers no answer to a wrong on
    journalism role such as journalist, reporter, correspondent, editor or columnist. Reject people who
    have died, fictional people, and names shared by two matching journalists.
 
-The response has the cleaned name, up to five other stored articles with the same byline, and a profile
-status:
+4. If Wikipedia gives no match and `ANTHROPIC_API_KEY` is set, use the saved Claude result for this name
+   and publisher, or ask Claude to search the web.
+
+**Claude web search.** In a check of six real bylines, a web search found two authors, and Wikipedia none.
+It also returned people with similar names, so these rules apply:
+
+- Claude receives only the author's name and the publisher, and may search at most three times.
+- It must answer "no reliable match" unless a source connects that person to that publisher.
+- The server drops any source link that was not in the search results. With no link left, there is no match.
+- Summaries are 40 words at most. A pen name is described as one, without saying who is behind it.
+- The page labels the profile as found by AI and always shows its sources.
+- A failed search is not saved, so it can be tried again. Without a key, and in sample mode, where the
+  authors are invented, the app uses Wikipedia only.
+
+Claude returns its answer through a tool with a fixed schema. Structured output would be the usual choice,
+but it cannot be combined with the citations that web search adds.
+
+The response has the cleaned name, the number of stored articles with the same byline, up to five of the
+others, and a profile status:
 
 | Status | Meaning |
 |---|---|
-| `found` | Includes a short summary and a link to the Wikipedia page |
-| `no_match` | No page passed the checks |
+| `found` | Includes a short summary, its source links, and whether it came from Wikipedia or a web search |
+| `no_match` | Nothing passed the checks |
 | `not_a_person` | The byline was not looked up |
-| `unavailable` | Wikipedia failed or timed out; the rest of the response still works |
+| `unavailable` | The last lookup failed or timed out; the rest of the response still works |
 
 Wikipedia refuses apps that do not identify themselves with contact details. The default
 `WIKIPEDIA_USER_AGENT` contains this repository's address.
 
-Even a match is presented as "Possible match from Wikipedia", since two journalists can share a name.
+Even a match is presented as a "possible match", since two journalists can share a name. The panel always
+offers a link to search the web for the author, so it is useful without a profile.
 
 ## Web page
 
@@ -213,7 +234,7 @@ OpenAPI schema.
 
 Settings are read in one typed module from environment variables or `.env`; `.env.example` lists them.
 `NEWS_API_KEY` is required when fetching is enabled, and its absence stops startup with a clear message.
-The key is sent in a header and never logged.
+The key is sent in a header and never logged. `ANTHROPIC_API_KEY` is optional and turns on the Claude search.
 
 **Sample mode:** `make demo` runs the app without a key. It turns fetching off and loads a small set of
 invented, clearly labelled articles into a separate database file.
@@ -225,11 +246,12 @@ invented, clearly labelled articles into a separate database file.
 - **Following one operation:** every request gets a `request_id`, also returned in the `X-Request-ID`
   header. Every fetch gets a `fetch_id`, equal to its `fetch_runs` row. All log lines from that work
   carry the id.
-- **Timing:** requests, fetches and calls to News API and Wikipedia log their duration.
+- **Timing:** requests, fetches and calls to other services log their duration. Claude calls also log
+  token and search counts, which is what they cost.
 - **Health:** `GET /api/status` shows whether collection is working, and `fetch_runs` keeps the history.
-- **Privacy:** the API key, search text and raw error text from other services are not logged.
+- **Privacy:** API keys, search text, author names and raw error text from other services are not logged.
 
-There is no distributed tracing. With one process and two outside services, ids and durations in the
+There is no distributed tracing. With one process and three outside services, ids and durations in the
 logs answer the same questions. OpenTelemetry becomes useful once the fetcher is a separate process.
 
 ## Commands

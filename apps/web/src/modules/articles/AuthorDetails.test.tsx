@@ -12,8 +12,10 @@ import { buildArticle, server, serveNews } from "../../test/server";
 const noMatch: AuthorInfo = {
   name: "Jane Smith",
   profile_status: "no_match",
+  profile_source: null,
   summary: null,
-  profile_url: null,
+  source_urls: [],
+  stored_article_count: 1,
   other_articles: [],
 };
 
@@ -76,8 +78,9 @@ test("the author button opens and closes with the keyboard", async () => {
 test("a found profile shows its summary, link and a caution", async () => {
   serveAuthor({
     profile_status: "found",
+    profile_source: "wikipedia",
     summary: "Jane Smith is a journalist.",
-    profile_url: "https://en.wikipedia.org/wiki/Jane_Smith",
+    source_urls: ["https://en.wikipedia.org/wiki/Jane_Smith"],
   });
   await openAuthor();
   expect(
@@ -85,13 +88,77 @@ test("a found profile shows its summary, link and a caution", async () => {
   ).toBeVisible();
   expect(screen.getByText("Jane Smith is a journalist.")).toBeVisible();
   const profileLink = screen.getByRole("link", {
-    name: "Read more on Wikipedia",
+    name: "en.wikipedia.org",
   });
   expect(profileLink).toHaveAttribute(
     "href",
     "https://en.wikipedia.org/wiki/Jane_Smith",
   );
   expect(profileLink).toHaveAttribute("rel", "noopener noreferrer");
+});
+
+test("a web profile says AI found it and links to every source", async () => {
+  serveAuthor({
+    profile_status: "found",
+    profile_source: "web_search",
+    summary: "Jane Smith covers aviation.",
+    source_urls: [
+      "https://www.example.com/author/jane",
+      "https://jane.example.org/",
+    ],
+  });
+  await openAuthor();
+  expect(
+    await screen.findByText("Possible match, found by AI web search"),
+  ).toBeVisible();
+  expect(screen.getByText("Jane Smith covers aviation.")).toBeVisible();
+  expect(screen.getByRole("link", { name: "example.com" })).toHaveAttribute(
+    "href",
+    "https://www.example.com/author/jane",
+  );
+  expect(screen.getByRole("link", { name: "jane.example.org" })).toBeVisible();
+});
+
+test("sources from the same site have different names", async () => {
+  serveAuthor({
+    profile_status: "found",
+    profile_source: "web_search",
+    summary: "Jane Smith covers aviation.",
+    source_urls: ["https://example.com/jane", "https://www.example.com/team"],
+  });
+  await openAuthor();
+  expect(
+    await screen.findByRole("link", { name: "example.com" }),
+  ).toHaveAttribute("href", "https://example.com/jane");
+  expect(screen.getByRole("link", { name: "example.com (2)" })).toHaveAttribute(
+    "href",
+    "https://www.example.com/team",
+  );
+});
+
+test("the publisher, article count and a web search link are always shown", async () => {
+  serveAuthor({ stored_article_count: 3 });
+  await openAuthor();
+  expect(
+    await screen.findByText("Published by Example News · 3 stored articles"),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("link", { name: "Search the web for Jane Smith" }),
+  ).toHaveAttribute(
+    "href",
+    "https://www.google.com/search?q=%22Jane%20Smith%22%20Example%20News",
+  );
+});
+
+test("a byline that names nobody has no web search link", async () => {
+  serveAuthor({ name: null, profile_status: "not_a_person" });
+  await openAuthor();
+  expect(
+    await screen.findByText("Published by Example News · 1 stored article"),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("link", { name: /Search the web/ }),
+  ).not.toBeInTheDocument();
 });
 
 test.each([

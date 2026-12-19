@@ -270,6 +270,12 @@ main[aria-busy="true"] {
   padding-left: 20px;
 }
 
+.author-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
 .author-panel button {
   padding: 6px 14px;
 }

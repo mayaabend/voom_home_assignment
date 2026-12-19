@@ -3,8 +3,9 @@ import sys
 
 import structlog
 
-# Below WARNING these log full URLs, or SQL with its values, which can contain search text.
-PRIVATE_LIBRARY_LOGGERS = ("httpx", "httpcore", "aiosqlite")
+# Below WARNING these log full URLs, request bodies, or SQL with its values, which can contain
+# search text and names.
+PRIVATE_LIBRARY_LOGGERS = ("httpx", "httpx2", "httpcore", "aiosqlite", "anthropic")
 
 
 def configure_logging(level: str) -> None:

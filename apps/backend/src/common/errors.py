@@ -28,6 +28,11 @@ class NewsApiError(AppError):
         super().__init__(code, "News API request failed", is_retryable=is_retryable)
 
 
+class AuthorSearchError(AppError):
+    def __init__(self) -> None:
+        super().__init__("author_search_unavailable", "Author search failed", is_retryable=True)
+
+
 class WikipediaError(AppError):
     def __init__(self) -> None:
         super().__init__("wikipedia_unavailable", "Wikipedia request failed", is_retryable=True)

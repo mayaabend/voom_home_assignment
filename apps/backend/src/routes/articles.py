@@ -13,8 +13,13 @@ from src.common.constants import (
 )
 from src.common.pagination import PaginatedResponse
 from src.models.article import Article, Topic
-from src.models.author import AuthorInfo, ProfileStatus
-from src.routes.deps import DatabaseDependency, HttpDependency, SettingsDependency
+from src.models.author import AuthorInfo, ProfileSource, ProfileStatus
+from src.routes.deps import (
+    AnthropicDependency,
+    DatabaseDependency,
+    HttpDependency,
+    SettingsDependency,
+)
 from src.routes.exception_handlers import ErrorResponse
 from src.services import article_service, author_service
 
@@ -41,8 +46,10 @@ class ArticleResponse(BaseModel):
 class AuthorResponse(BaseModel):
     name: str | None
     profile_status: ProfileStatus
+    profile_source: ProfileSource | None
     summary: str | None
-    profile_url: str | None
+    source_urls: list[str]
+    stored_article_count: int
     other_articles: list[ArticleResponse]
 
     @classmethod
@@ -50,8 +57,10 @@ class AuthorResponse(BaseModel):
         return cls(
             name=author.name,
             profile_status=author.profile_status,
+            profile_source=author.profile_source,
             summary=author.summary,
-            profile_url=author.profile_url,
+            source_urls=author.source_urls,
+            stored_article_count=author.stored_article_count,
             other_articles=[
                 ArticleResponse.from_article(article) for article in author.other_articles
             ],
@@ -85,9 +94,10 @@ async def get_author(
     article_id: str,
     db: DatabaseDependency,
     http: HttpDependency,
+    anthropic_client: AnthropicDependency,
     settings: SettingsDependency,
 ) -> AuthorResponse:
     author = await author_service.get_author_info(
-        article_id, settings.wikipedia_user_agent, http, db
+        article_id, settings.wikipedia_user_agent, http, anthropic_client, db
     )
     return AuthorResponse.from_author_info(author)

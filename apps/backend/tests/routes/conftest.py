@@ -54,6 +54,8 @@ def app_settings(database_path: Path, tmp_path: Path) -> Settings:
     return Settings(
         _env_file=None,  # pyright: ignore[reportCallIssue]
         news_api_key="secret-key",
+        # Set here so a key in the developer's environment is never used.
+        anthropic_api_key=None,
         database_path=database_path,
         web_dist_path=tmp_path / "not-built",
     )

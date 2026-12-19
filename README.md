@@ -28,6 +28,10 @@ make run
 
 The first fetch starts immediately and takes a few seconds. `.env.example` describes every setting.
 
+To look up authors who are not on Wikipedia, also set `ANTHROPIC_API_KEY`. This is optional and paid: Claude
+searches the web the first time you open an author, and the answer is saved. Four test searches cost about
+$0.10 each and took 3 to 7 seconds.
+
 <details>
 <summary>Without make</summary>
 
@@ -49,7 +53,7 @@ Interactive documentation is at http://127.0.0.1:8000/docs.
 | Endpoint | Returns |
 |---|---|
 | `GET /api/articles?q=faa+rule&topic=regulation&page=1` | Newest articles containing every word, with the total |
-| `GET /api/articles/{id}/author` | The author's Wikipedia profile, if there is a reliable match, and their other stored articles |
+| `GET /api/articles/{id}/author` | The author's profile with its sources, if there is a reliable match, and their other stored articles |
 | `GET /api/status` | When news was last collected, and whether the latest attempt failed |
 
 ## How it works
@@ -58,7 +62,7 @@ Interactive documentation is at http://127.0.0.1:8000/docs.
 News API ──> news client ──> ingestion service ──> repositories ──> SQLite
                                                         ▲
 Browser ──> routes ──> article / author services ───────┘
-                              └──> Wikipedia client
+                              └──> Wikipedia and Claude clients
 ```
 
 One process fetches the newest articles every hour, serves the API and serves the React page. Routes call
@@ -69,10 +73,12 @@ the code breaks that order.
 
 - **SQLite.** One process writes about once an hour, so a single file with built-in full-text search is
   enough, and you can run the app without installing a database. Several servers would need PostgreSQL.
-- **Topics come from keyword rules.** They are easy to test and need no second API key, but they mislabel
+- **Topics come from keyword rules.** They are easy to test and cost nothing to run, but they mislabel
   some articles. The default view shows every topic, so nothing is hidden.
 - **No author profile is better than the wrong one.** A Wikipedia page is shown only if the name matches
-  exactly and the page describes a journalist. Most reporters have no such page.
+  exactly and the page describes a journalist. Most reporters have no such page, so Claude can search the
+  web next. It must find a source that connects the person to the publisher, and the server drops any link
+  that was not in the search results. The page says the profile was found by AI and shows its sources.
 - **A failed fetch never takes the app down.** Stored articles stay available, the page says the update
   failed, and the next fetch runs an hour later.
 
@@ -85,6 +91,8 @@ built in.
   use only.
 - News API supplies only the first 200 characters of an article, so search covers the title, description
   and that snippet.
+- The author search sends the author's name and publisher to Anthropic. Reporters with no
+  public profile are not found, and some sources, such as LinkedIn, need a login to check.
 - Wikipedia requires apps to send contact details. This one sends the repository's address; if you run
   your own copy, put your own in `WIKIPEDIA_USER_AGENT`.
 
@@ -95,7 +103,7 @@ make test    # backend and web page
 make lint    # formatting, lint and types
 ```
 
-Tests use real SQLite files and never call News API or Wikipedia.
+Tests use real SQLite files and never call News API, Wikipedia or Claude.
 
 ## Next steps
 

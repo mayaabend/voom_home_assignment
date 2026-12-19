@@ -83,3 +83,13 @@ def test_settings_are_loaded_once(monkeypatch: pytest.MonkeyPatch) -> None:
         assert get_settings() is get_settings()
     finally:
         get_settings.cache_clear()
+
+
+@pytest.mark.parametrize(("key", "expected"), [(" claude-key ", "claude-key"), ("   ", None)])
+def test_anthropic_key_is_optional(
+    key: str, expected: str | None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("NEWS_API_KEY", "secret-key")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", key)
+    api_key = load_settings().anthropic_api_key
+    assert (api_key.get_secret_value() if api_key else None) == expected

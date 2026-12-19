@@ -80,6 +80,12 @@ async def list_by_author(
     return [_to_article(row) for row in await cursor.fetchall()]
 
 
+async def count_by_author(author: str, db: aiosqlite.Connection) -> int:
+    cursor = await db.execute("SELECT COUNT(*) FROM articles WHERE author = ?", (author,))
+    row = await cursor.fetchone()
+    return row[0] if row else 0
+
+
 async def list_all_articles(db: aiosqlite.Connection) -> list[Article]:
     cursor = await db.execute(f"SELECT {ARTICLE_COLUMNS} FROM articles")
     return [_to_article(row) for row in await cursor.fetchall()]

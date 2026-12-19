@@ -103,8 +103,10 @@ def test_author_endpoint_returns_profile_and_other_articles(
     assert response.json() == {
         "name": "Jane Smith",
         "profile_status": "no_match",
+        "profile_source": None,
         "summary": None,
-        "profile_url": None,
+        "source_urls": [],
+        "stored_article_count": 2,
         "other_articles": [other_article.model_dump(mode="json", exclude={"created_at"})],
     }
 

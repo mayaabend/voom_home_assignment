@@ -50,6 +50,7 @@ export function ArticleCard({ article }: { article: Article }) {
           <AuthorDetails
             articleId={article.id}
             byline={article.author.trim()}
+            publisher={article.source_name}
           />
         )}
       </div>
