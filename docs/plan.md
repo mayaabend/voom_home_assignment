@@ -14,7 +14,7 @@
 
 | Task | Title | Status |
 |---|---|---|
-| 1 | Backend foundation | Not started |
+| 1 | Backend foundation | Done |
 | 2 | Store and search articles | Not started |
 | 3 | Topic rules | Not started |
 | 4 | News API client | Not started |
@@ -109,8 +109,8 @@ Python imports start at `src` (for example `from src.models.article import Artic
 - `AppError(Exception)`: `code: str`, `message: str`, `is_retryable: bool`, `details: dict[str, str]`; subclasses `ArticleNotFoundError` (`article_not_found`), `NewsApiError` (code passed in), `WikipediaError` (`wikipedia_unavailable`)
 - `configure_logging(level: str) -> None`, `get_logger(name: str) -> structlog.stdlib.BoundLogger`
 
-- [ ] **Step 1: Set up the project.** `pyproject.toml` at the root with `[tool.uv] package = false`; pytest `pythonpath = ["apps/backend"]`, `testpaths = ["apps/backend/tests"]`, `asyncio_mode = "auto"`; ruff rules `E,F,I,ANN,B`; pyright `standard` mode. Runtime: `fastapi uvicorn httpx aiosqlite pydantic-settings structlog`. Dev: `pytest pytest-asyncio respx ruff pyright`. Add `data/`, `.venv/`, `node_modules/`, `dist/`, `__pycache__/` to `.gitignore`.
-- [ ] **Step 2: Write failing settings tests.** Build `Settings(_env_file=None)` with `monkeypatch` environment values.
+- [x] **Step 1: Set up the project.** `pyproject.toml` at the root with `[tool.uv] package = false`; pytest `pythonpath = ["apps/backend"]`, `testpaths = ["apps/backend/tests"]`, `asyncio_mode = "auto"`; ruff rules `E,F,I,ANN,B`; pyright `standard` mode. Runtime: `fastapi uvicorn httpx aiosqlite pydantic-settings structlog`. Dev: `pytest pytest-asyncio respx ruff pyright`. Add `data/`, `.venv/`, `node_modules/`, `dist/`, `__pycache__/` to `.gitignore`.
+- [x] **Step 2: Write failing settings tests.** Build `Settings(_env_file=None)` with `monkeypatch` environment values.
 
 ```python
 def test_missing_api_key_stops_startup():
@@ -123,12 +123,12 @@ def test_validation_error_does_not_show_the_key():           # valid key, interv
     assert "secret-key" not in str(error.value)
 ```
 
-- [ ] **Step 3: Run** `uv run pytest` — expected: FAIL, `src.common.settings` not found.
-- [ ] **Step 4: Implement the four modules.** Use `env_ignore_empty=True` and `hide_input_in_errors=True`. Defaults: `database_path="data/news.db"`, `web_dist_path="apps/web/dist"`, `wikipedia_user_agent="drone-news/1.0"`, `log_level="INFO"`, `sample_mode=False`, and the query, language and interval from Global Constraints. List every variable in `.env.example` with an empty value and a one-line comment.
+- [x] **Step 3: Run** `uv run pytest` — expected: FAIL, `src.common.settings` not found.
+- [x] **Step 4: Implement the four modules.** Use `env_ignore_empty=True` and `hide_input_in_errors=True`. Defaults: `database_path="data/news.db"`, `web_dist_path="apps/web/dist"`, `wikipedia_user_agent="drone-news/1.0"`, `log_level="INFO"`, `sample_mode=False`, and the query, language and interval from Global Constraints. List every variable in `.env.example` with an empty value and a one-line comment.
   Logging uses structlog with `contextvars`, adds a UTC timestamp and level, and renders for people in a terminal and as JSON otherwise. Set the `httpx` logger to `WARNING`, because it logs full URLs. Add `tests/common/test_logger.py`: `test_output_is_json_when_not_a_terminal` and `test_bound_ids_appear_on_every_line`.
-- [ ] **Step 5: Write `tests/test_layers.py`.** Parse imports with `ast` and assert: services never import `src.routes` or `fastapi`; routes never import `src.repositories` or `src.clients`; in `routes/`, only `deps.py` may import `aiosqlite` or `httpx`, because FastAPI needs those types at runtime; `httpx.AsyncClient(...)` is created only in `main.py`; services use `httpx` only for type annotations; repositories and clients never import services or routes. Include one test that feeds the checker a forbidden import and expects it to be reported.
-- [ ] **Step 6: Add the Makefile** with `install`, `test` and `lint` (`ruff check`, `ruff format --check`, `pyright`). Start `CLAUDE.md` with the layer rule and the single-worker rule, each with its reason.
-- [ ] **Step 7: Run** `make lint test` — expected: all pass. **Commit:** `Set up backend project and settings`
+- [x] **Step 5: Write `tests/test_layers.py`.** Parse imports with `ast` and assert: services never import `src.routes` or `fastapi`; routes never import `src.repositories` or `src.clients`; in `routes/`, only `deps.py` may import `aiosqlite` or `httpx`, because FastAPI needs those types at runtime; `httpx.AsyncClient(...)` is created only in `main.py`; services use `httpx` only for type annotations; repositories and clients never import services or routes. Include one test that feeds the checker a forbidden import and expects it to be reported.
+- [x] **Step 6: Add the Makefile** with `install`, `test` and `lint` (`ruff check`, `ruff format --check`, `pyright`). Start `CLAUDE.md` with the layer rule and the single-worker rule, each with its reason.
+- [x] **Step 7: Run** `make lint test` — expected: all pass. **Commit:** `Set up backend project and settings`
 
 ---
 
