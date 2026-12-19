@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { formatDate, formatTimeAgo } from "./formatTime";
+import { formatDay, formatTimeAgo } from "./formatTime";
 
 const NOW = new Date("2026-12-19T12:00:00Z").getTime();
 
@@ -14,6 +14,9 @@ test.each([
   expect(formatTimeAgo(isoTime, NOW)).toBe(expected);
 });
 
-test("dates are short and unambiguous", () => {
-  expect(formatDate("2026-12-18T10:00:00Z")).toBe("18 Dec 2026");
+test("days name the weekday and the year", () => {
+  expect(formatDay("2026-12-18T10:00:00Z")).toMatch(
+    // Newer browsers add the comma.
+    /^Friday,? 18 December 2026$/,
+  );
 });

@@ -204,27 +204,32 @@ offers a link to search the web for the author, so it is useful without a profil
 ## Web page
 
 ```
-┌──────────────────────────────────────────────────────────┐
-│ Drone news                          Updated 12 min ago   │
-│ [ Search headlines...                        ] [Search]  │
-│ (All) (Regulation) (Safety) (Industry) (Military) (Other)│
-│ 143 articles · News API delivers articles 24 hours late  │
-├──────────────────────────────────────────────────────────┤
-│ [image]  Headline           opens the publisher page ->↗ │
-│          Source · 18 Dec 2026 · Regulation               │
-│          Short description...                            │
-│          By Jane Smith  <- opens author details          │
-├──────────────────────────────────────────────────────────┤
-│                 < Previous   Page 1 of 8   Next >        │
-└──────────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────────┐
+│ Drone news   [ Search headlines...   ] [Search]   Updated    │
+│                                                   12 min ago │
+├──────────────────────────────────────────────────────────────┤
+│ All            Friday 18 December 2026                       │
+│ Regulation     ───────────────────────────────────────────── │
+│ Safety         [image]  Headline      opens the article -> ↗ │
+│ Industry                Short description...                 │
+│ Military                Regulation  Source                   │
+│ Other                   By Jane Smith  <- opens author info  │
+│                ───────────────────────────────────────────── │
+│ 143 articles · [image]  Headline                           ↗ │
+│ 24 hours late           ...                                  │
+│                      Previous   Page 1 of 8   Next           │
+└──────────────────────────────────────────────────────────────┘
 ```
 
+- Articles are grouped by the day they were published, in the reader's time zone.
+- On phones, the topics move above the articles.
 - Search, topic and page are kept in the URL, so results can be shared and the back button works.
   Changing the search or topic returns to page 1.
 - Author details open inside the article card and load only when requested.
 - Separate states for loading, no news collected yet, no search results, and errors with a retry button.
   A notice appears when the latest fetch failed.
-- Works on phones and with a keyboard. Missing or broken images do not break the layout.
+- Works on phones and with a keyboard. A drone icon on a topic color replaces missing or
+  broken images.
 - Poppins font with a navy, blue and cyan palette, checked for readable contrast.
 
 The page uses React, TypeScript, Vite and React Router. API types are generated from the backend's

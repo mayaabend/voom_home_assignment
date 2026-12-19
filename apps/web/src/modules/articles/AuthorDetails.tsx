@@ -95,7 +95,7 @@ function AuthorPanel({ author, publisher, onRetry }: AuthorPanelProps) {
       )}
       {author.other_articles.length > 0 && (
         <>
-          <h3>More stored articles by this author</h3>
+          <h4>More stored articles by this author</h4>
           <ul>
             {author.other_articles.map((article) => (
               <li key={article.id}>
@@ -151,7 +151,7 @@ function AuthorProfile({ author }: { author: AuthorInfo }) {
   return (
     <>
       {author.profile_source && (
-        <h3>{PROFILE_HEADINGS[author.profile_source]}</h3>
+        <h4>{PROFILE_HEADINGS[author.profile_source]}</h4>
       )}
       <p>{author.summary}</p>
       <p className="author-sources">

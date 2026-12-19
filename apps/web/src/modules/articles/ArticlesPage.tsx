@@ -9,9 +9,11 @@ import type { CollectionStatus } from "../../shared/api/client";
 import { ArticleCard } from "./ArticleCard";
 import type { ArticlesPageData } from "./articlesLoader";
 import { formatTimeAgo } from "./formatTime";
+import { groupByDay } from "./groupByDay";
 import { Pagination } from "./Pagination";
-import { SearchControls } from "./SearchControls";
+import { SearchForm } from "./SearchForm";
 import { buildSearch } from "./searchParams";
+import { TopicNav } from "./TopicNav";
 
 export function ArticlesPage() {
   const pageData = useLoaderData<ArticlesPageData>();
@@ -25,6 +27,7 @@ export function ArticlesPage() {
           <h1>
             <Link to="/">Drone news</Link>
           </h1>
+          <SearchForm search={search} />
           <p>
             {status.is_sample_mode
               ? "Sample articles, not real news"
@@ -33,30 +36,39 @@ export function ArticlesPage() {
           </p>
         </div>
       </header>
-      <main aria-busy={isLoading}>
-        <SearchControls search={search} />
-        {status.is_latest_attempt_failed && !isFirstUpdateFailed && (
-          <p role="status" className="notice">
-            The latest update failed. Showing stored articles.
+      <main className="news" aria-busy={isLoading}>
+        <div className="sidebar">
+          <TopicNav search={search} />
+          <p className="summary" aria-live="polite">
+            {total === 1
+              ? "1 article"
+              : `${total.toLocaleString("en")} articles`}
+            {!status.is_sample_mode &&
+              " · News API delivers articles 24 hours late"}
           </p>
-        )}
-        <p className="summary" aria-live="polite">
-          {total === 1 ? "1 article" : `${total.toLocaleString("en")} articles`}
-          {!status.is_sample_mode &&
-            " · News API delivers articles 24 hours late"}
-        </p>
-        {articles.length > 0 ? (
-          <>
-            <div className="articles">
-              {articles.map((article) => (
-                <ArticleCard key={article.id} article={article} />
+        </div>
+        <div className="articles">
+          {status.is_latest_attempt_failed && !isFirstUpdateFailed && (
+            <p role="status" className="notice">
+              The latest update failed. Showing stored articles.
+            </p>
+          )}
+          {articles.length > 0 ? (
+            <>
+              {groupByDay(articles).map(({ day, articles: dayArticles }) => (
+                <section key={day} aria-label={day} className="day">
+                  <h2>{day}</h2>
+                  {dayArticles.map((article) => (
+                    <ArticleCard key={article.id} article={article} />
+                  ))}
+                </section>
               ))}
-            </div>
-            <Pagination search={search} pageCount={pageCount} />
-          </>
-        ) : (
-          <EmptyState pageData={pageData} />
-        )}
+              <Pagination search={search} pageCount={pageCount} />
+            </>
+          ) : (
+            <EmptyState pageData={pageData} />
+          )}
+        </div>
       </main>
     </>
   );

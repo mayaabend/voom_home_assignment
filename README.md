@@ -112,3 +112,8 @@ Tests use real SQLite files and never call News API, Wikipedia or Claude.
 2. Summarize why a regulation or safety story matters to drone operators.
 3. Send alerts for new articles that match a saved search.
 4. Move fetching to its own process, use PostgreSQL, and add OpenTelemetry tracing.
+
+## Credits
+
+The drone icon is from [Font-GIS](https://github.com/Viglino/font-gis) by Jean-Marc Viglino, licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and cropped.

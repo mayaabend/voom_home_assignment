@@ -14,7 +14,7 @@ function openPage(url = "/") {
   return router;
 }
 
-test("shows headlines with source, date and topic", async () => {
+test("shows headlines with source and topic", async () => {
   serveNews({
     articles: [
       buildArticle({
@@ -30,7 +30,6 @@ test("shows headlines with source, date and topic", async () => {
     within(card).getByRole("heading", { name: "Drone rule" }),
   ).toBeVisible();
   expect(card).toHaveTextContent("Example News");
-  expect(card).toHaveTextContent("18 Dec 2026");
   expect(card).toHaveTextContent("Safety");
   expect(card).toHaveTextContent("It is late.");
 });
@@ -211,7 +210,35 @@ test("sample mode is labelled instead of showing an update time", async () => {
   expect(screen.queryByText(/Updated|24 hours late/)).not.toBeInTheDocument();
 });
 
-test("a broken image is removed without hiding the article", async () => {
+test("groups articles under the day they were published", async () => {
+  serveNews({
+    articles: [
+      buildArticle({ title: "Late", published_at: "2026-12-18T22:00:00Z" }),
+      buildArticle({ title: "Early", published_at: "2026-12-18T01:00:00Z" }),
+      buildArticle({ title: "Before", published_at: "2026-12-17T22:00:00Z" }),
+    ],
+  });
+  openPage();
+  const friday = await screen.findByRole("region", {
+    name: /^Friday,? 18 December 2026$/,
+  });
+  expect(within(friday).getAllByRole("article")).toHaveLength(2);
+  const thursday = screen.getByRole("region", {
+    name: /^Thursday,? 17 December 2026$/,
+  });
+  expect(
+    within(thursday).getByRole("heading", { name: "Before" }),
+  ).toBeVisible();
+});
+
+test("an article without an image shows the drone picture", async () => {
+  serveNews({ articles: [buildArticle({ image_url: null })] });
+  openPage();
+  const card = await screen.findByRole("article");
+  expect(card.querySelector(".drone-picture")).toBeInTheDocument();
+});
+
+test("a broken image is replaced by the drone picture", async () => {
   serveNews({
     articles: [buildArticle({ image_url: "https://example.com/broken.jpg" })],
   });
@@ -219,9 +246,10 @@ test("a broken image is removed without hiding the article", async () => {
   const card = await screen.findByRole("article");
   const image = card.querySelector("img");
   expect(image).toHaveAttribute("referrerpolicy", "no-referrer");
+  expect(card.querySelector(".drone-picture")).toBeNull();
   if (image) fireEvent.error(image);
   expect(card.querySelector("img")).toBeNull();
-  expect(card).toBeVisible();
+  expect(card.querySelector(".drone-picture")).toBeInTheDocument();
 });
 
 test("a failed first update says what to check", async () => {

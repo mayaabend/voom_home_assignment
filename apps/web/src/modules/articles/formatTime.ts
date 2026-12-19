@@ -2,15 +2,16 @@ const MINUTE_MS = 60_000;
 const MINUTES_PER_HOUR = 60;
 const HOURS_PER_DAY = 24;
 
-const dateFormat = new Intl.DateTimeFormat("en-GB", {
+const dayFormat = new Intl.DateTimeFormat("en-GB", {
+  weekday: "long",
   day: "numeric",
-  month: "short",
+  month: "long",
   year: "numeric",
 });
 const relativeFormat = new Intl.RelativeTimeFormat("en");
 
-export function formatDate(isoTime: string): string {
-  return dateFormat.format(new Date(isoTime));
+export function formatDay(isoTime: string): string {
+  return dayFormat.format(new Date(isoTime));
 }
 
 export function formatTimeAgo(isoTime: string, now: number): string {

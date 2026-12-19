@@ -3,11 +3,12 @@
   --blue: #3281ff;
   --cyan: #55ccde;
   --text: #222934;
-  --muted-text: #5d6c7b;
+  --muted-text: #566473;
   --border: #d5dbe3;
-  --background: #f5f5f6;
+  --tint: #eef3f9;
   --surface: #ffffff;
-  --radius: 12px;
+  --radius: 10px;
+  --page-width: 1120px;
 }
 
 * {
@@ -16,7 +17,7 @@
 
 body {
   margin: 0;
-  background: var(--background);
+  background: var(--surface);
   color: var(--text);
   font-family: Poppins, system-ui, sans-serif;
   line-height: 1.5;
@@ -33,6 +34,7 @@ a {
 
 h1,
 h2,
+h3,
 p {
   margin: 0;
 }
@@ -54,7 +56,6 @@ button:disabled {
 }
 
 header {
-  border-bottom: 4px solid var(--cyan);
   background: var(--navy);
   color: white;
 }
@@ -71,18 +72,23 @@ header :focus-visible {
 .header-content {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 4px 16px;
-  max-width: 860px;
+  align-items: center;
+  gap: 12px 40px;
+  max-width: var(--page-width);
   margin: 0 auto;
   padding: 20px 16px;
+  font-size: 0.875rem;
+}
+
+.header-content h1 {
+  font-size: 1.625rem;
+  letter-spacing: -0.02em;
 }
 
 main {
-  max-width: 860px;
+  max-width: var(--page-width);
   margin: 0 auto;
-  padding: 24px 16px 48px;
+  padding: 28px 16px 48px;
   transition: opacity 150ms;
 }
 
@@ -90,82 +96,135 @@ main[aria-busy="true"] {
   opacity: 0.6;
 }
 
+.news {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  align-items: start;
+  gap: 24px 56px;
+}
+
 .search-form {
   display: flex;
+  flex: 1 1 320px;
   gap: 8px;
+  min-width: 0;
+  font-size: 1rem;
 }
 
 .search-form input[type="search"] {
   flex: 1;
   min-width: 0;
-  padding: 10px 16px;
-  border: 1px solid var(--muted-text);
+  padding: 12px 16px;
+  border: 0;
   border-radius: var(--radius);
   background: var(--surface);
-  color: inherit;
+  color: var(--text);
   font: inherit;
 }
 
+.search-form button {
+  background: var(--cyan);
+  color: #0d2b52;
+}
+
 .topics {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 16px;
+  display: grid;
+  gap: 4px;
 }
 
 .topics a {
-  padding: 6px 14px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--surface);
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  color: var(--text);
   text-decoration: none;
 }
 
 .topics a:hover {
-  border-color: var(--navy);
+  background: var(--tint);
 }
 
 .topics a[aria-current="true"] {
-  border-color: var(--navy);
   background: var(--navy);
   color: white;
 }
 
 .notice {
-  margin-top: 16px;
+  margin-bottom: 20px;
   padding: 10px 16px;
-  border-left: 4px solid #b45309;
-  border-radius: 4px;
+  border-radius: var(--radius);
   background: #fef3e2;
 }
 
 .summary {
-  margin: 16px 0;
+  margin-top: 16px;
+  padding: 0 12px;
   color: var(--muted-text);
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
 }
 
-.articles {
-  display: grid;
-  gap: 16px;
+.day + .day {
+  margin-top: 32px;
+}
+
+.day > h2 {
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--navy);
+  color: var(--navy);
+  font-size: 1.125rem;
 }
 
 .card {
   display: flex;
-  gap: 16px;
-  padding: 16px;
-  border: 1px solid var(--border);
+  gap: 20px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.card img,
+.drone-picture {
+  flex: none;
+  width: 132px;
+  height: 88px;
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--tint);
 }
 
 .card img {
-  flex: none;
-  width: 180px;
-  height: 120px;
-  border-radius: 8px;
-  background: var(--background);
   object-fit: cover;
+}
+
+.drone-picture {
+  display: grid;
+  place-items: center;
+}
+
+.drone-picture::before {
+  width: 64%;
+  aspect-ratio: 100 / 48;
+  background: var(--navy);
+  content: "";
+  /* A mask, unlike an image, lets the icon take its color from here. */
+  mask: url("./drone.svg") center / contain no-repeat;
+}
+
+.drone-picture[data-topic="regulation"] {
+  background: #dbe9ff;
+}
+
+.drone-picture[data-topic="safety"] {
+  background: #ffe9c7;
+}
+
+.drone-picture[data-topic="industry"] {
+  background: #d6f3f7;
+}
+
+.drone-picture[data-topic="military"] {
+  background: #e2e6ec;
+}
+
+.drone-picture[data-topic="other"] {
+  background: #ece6fa;
 }
 
 .card-text {
@@ -175,8 +234,8 @@ main[aria-busy="true"] {
   overflow-wrap: anywhere;
 }
 
-.card h2 {
-  font-size: 1.0625rem;
+.card h3 {
+  font-size: 1.125rem;
   line-height: 1.4;
 }
 
@@ -195,14 +254,14 @@ main[aria-busy="true"] {
   width: 40px;
   height: 40px;
   /* Pulls the icon into the corner without shrinking its click area. */
-  margin: -8px -8px 0 0;
+  margin: -8px -8px -8px 0;
   border-radius: 8px;
   font-size: 1.25rem;
   text-decoration: none;
 }
 
 .open-article:hover {
-  background: var(--background);
+  background: var(--tint);
 }
 
 .card-details {
@@ -215,30 +274,28 @@ main[aria-busy="true"] {
   font-size: 0.875rem;
 }
 
-.topic-badge {
-  padding: 1px 10px;
-  border-radius: 999px;
-  background: #e3f6f9;
+.card-topic {
   color: var(--navy);
+  font-weight: 600;
 }
 
 .card-description {
   display: -webkit-box;
   overflow: hidden;
-  margin-top: 8px;
+  margin-top: 4px;
   font-size: 0.9375rem;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
 }
 
 .author {
-  margin-top: 8px;
+  margin-top: 4px;
   font-size: 0.875rem;
 }
 
 .author-button {
   max-width: 100%;
-  padding: 2px 0;
+  padding: 4px 0;
   overflow: hidden;
   border-radius: 4px;
   background: none;
@@ -256,11 +313,11 @@ main[aria-busy="true"] {
   gap: 8px;
   margin-top: 8px;
   padding: 12px 16px;
-  border-left: 4px solid var(--cyan);
-  background: var(--background);
+  border-radius: var(--radius);
+  background: var(--tint);
 }
 
-.author-panel h3 {
+.author-panel h4 {
   margin: 0;
   font-size: inherit;
 }
@@ -304,13 +361,22 @@ main[aria-busy="true"] {
   text-align: center;
 }
 
-@media (max-width: 560px) {
-  .card {
-    flex-direction: column;
+@media (max-width: 760px) {
+  .news {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .card img {
-    width: 100%;
-    height: 160px;
+  .topics {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .card {
+    gap: 14px;
+  }
+
+  .card img,
+  .drone-picture {
+    width: 80px;
+    height: 80px;
   }
 }
