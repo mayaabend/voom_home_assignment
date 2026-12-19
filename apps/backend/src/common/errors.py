@@ -33,6 +33,13 @@ class AuthorSearchError(AppError):
         super().__init__("author_search_unavailable", "Author search failed", is_retryable=True)
 
 
+class ClassificationError(AppError):
+    def __init__(self) -> None:
+        super().__init__(
+            "classification_unavailable", "Article classification failed", is_retryable=True
+        )
+
+
 class WikipediaError(AppError):
     def __init__(self) -> None:
         super().__init__("wikipedia_unavailable", "Wikipedia request failed", is_retryable=True)
