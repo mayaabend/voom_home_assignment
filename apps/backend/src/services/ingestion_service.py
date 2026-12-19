@@ -6,6 +6,7 @@ from uuid import uuid4
 
 import aiosqlite
 import httpx
+from anthropic import AsyncAnthropic
 from structlog.contextvars import bound_contextvars
 
 from src.clients import news_api
@@ -17,6 +18,7 @@ from src.common.timing import elapsed_ms
 from src.models.article import Article
 from src.models.fetch_run import FetchRun
 from src.repositories import article_repository, fetch_run_repository
+from src.services import classification_service
 from src.services.topic_service import label_by_rules
 
 # News API replaces the title of articles that publishers withdrew.
@@ -28,9 +30,16 @@ logger = get_logger(__name__)
 
 
 async def run_fetch_loop(
-    settings: Settings, http: httpx.AsyncClient, db: aiosqlite.Connection
+    settings: Settings,
+    http: httpx.AsyncClient,
+    anthropic_client: AsyncAnthropic | None,
+    db: aiosqlite.Connection,
 ) -> None:
-    """Fetch now or when due, then once per interval, until cancelled."""
+    """Fetch now or when due, then once per interval, until cancelled.
+
+    Classify at startup too, for articles stored before a key was added or while Claude was down.
+    """
+    await _classify_articles(anthropic_client, db)
     interval_minutes = settings.fetch_interval_minutes
     latest_success = await fetch_run_repository.get_latest_successful_run(db)
     await sleep(
@@ -46,6 +55,7 @@ async def run_fetch_loop(
         except Exception as error:
             # One bad run must not stop collection for as long as the server stays up.
             logger.exception("ingestion.run_not_recorded", error_type=type(error).__name__)
+        await _classify_articles(anthropic_client, db)
         await sleep(interval_minutes * 60)
 
 
@@ -96,6 +106,18 @@ def seconds_until_due(
     remaining_seconds = interval_seconds - (now - last_success_at).total_seconds()
     # The upper bound covers a system clock that was moved backwards.
     return min(max(remaining_seconds, 0), interval_seconds)
+
+
+async def _classify_articles(
+    anthropic_client: AsyncAnthropic | None, db: aiosqlite.Connection
+) -> None:
+    if anthropic_client is None:
+        return
+    try:
+        await classification_service.classify_waiting_articles(anthropic_client, db)
+    except Exception as error:
+        # Articles keep their rule labels, and collecting news matters more than better labels.
+        logger.exception("classification.pass_failed", error_type=type(error).__name__)
 
 
 async def _fetch_articles(settings: Settings, http: httpx.AsyncClient) -> list[NewsApiArticle]:

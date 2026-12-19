@@ -5,6 +5,7 @@ from typing import Any
 import aiosqlite
 import httpx
 import pytest
+from anthropic import AsyncAnthropic
 
 from src.clients import news_api
 from src.clients.news_api import NewsApiArticle
@@ -15,7 +16,7 @@ from src.models.article import Article, Topic
 from src.models.fetch_run import FetchRun
 from src.repositories import fetch_run_repository
 from src.repositories.article_repository import list_all_articles
-from src.services import ingestion_service
+from src.services import classification_service, ingestion_service
 from src.services.ingestion_service import run_fetch, run_fetch_loop, seconds_until_due
 from tests.conftest import LogReader
 
@@ -205,6 +206,7 @@ async def run_loop_until_waits(
     settings: Settings,
     db: aiosqlite.Connection,
     monkeypatch: pytest.MonkeyPatch,
+    anthropic_client: AsyncAnthropic | None = None,
 ) -> list[float]:
     """Run the loop without real waiting, and cancel it at the given wait."""
     waits: list[float] = []
@@ -217,7 +219,7 @@ async def run_loop_until_waits(
     monkeypatch.setattr(ingestion_service, "sleep", record_wait)
     async with httpx.AsyncClient() as http:
         with pytest.raises(asyncio.CancelledError):
-            await run_fetch_loop(settings, http, db)
+            await run_fetch_loop(settings, http, anthropic_client, db)
     return waits
 
 
@@ -257,3 +259,72 @@ async def test_restart_soon_after_success_does_not_fetch_again(
     (first_wait,) = await run_loop_until_waits(1, settings, db, monkeypatch)
     assert 3590 < first_wait <= 3600
     assert news.call_count == 1
+
+
+class FakeClassification:
+    def __init__(self, db: aiosqlite.Connection) -> None:
+        self.db = db
+        self.stored_counts: list[int] = []
+        self.error: Exception | None = None
+
+    async def classify(self, *_: object) -> int:
+        self.stored_counts.append(len(await list_all_articles(self.db)))
+        if self.error is not None:
+            raise self.error
+        return 0
+
+
+@pytest.fixture
+def classification(db: aiosqlite.Connection, monkeypatch: pytest.MonkeyPatch) -> FakeClassification:
+    fake_classification = FakeClassification(db)
+    monkeypatch.setattr(
+        classification_service, "classify_waiting_articles", fake_classification.classify
+    )
+    return fake_classification
+
+
+async def test_loop_classifies_at_startup_and_after_each_fetch(
+    classification: FakeClassification,
+    news: FakeNewsApi,
+    settings: Settings,
+    db: aiosqlite.Connection,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    news.outcomes = [[build_news()]]
+    client = AsyncAnthropic(api_key="unused")
+    await run_loop_until_waits(1, settings, db, monkeypatch, client)
+    assert classification.stored_counts == [0]
+    await run_loop_until_waits(2, settings, db, monkeypatch, client)
+    # Once more at startup, then after the fetch has stored its article.
+    assert classification.stored_counts == [0, 0, 1]
+
+
+async def test_loop_without_a_claude_client_never_classifies(
+    classification: FakeClassification,
+    news: FakeNewsApi,
+    settings: Settings,
+    db: aiosqlite.Connection,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    await run_loop_until_waits(2, settings, db, monkeypatch)
+    assert classification.stored_counts == []
+
+
+async def test_classification_crash_does_not_stop_the_loop_or_fail_the_fetch(
+    classification: FakeClassification,
+    news: FakeNewsApi,
+    settings: Settings,
+    db: aiosqlite.Connection,
+    monkeypatch: pytest.MonkeyPatch,
+    read_logs: LogReader,
+) -> None:
+    configure_logging("INFO")
+    classification.error = RuntimeError("bug")
+    client = AsyncAnthropic(api_key="unused")
+    await run_loop_until_waits(3, settings, db, monkeypatch, client)
+    assert news.call_count == 2
+    latest_run = await fetch_run_repository.get_latest_run(db)
+    assert latest_run is not None
+    assert latest_run.is_successful
+    failures = [entry for entry in read_logs() if entry["event"] == "classification.pass_failed"]
+    assert [entry["error_type"] for entry in failures] == ["RuntimeError"] * 3

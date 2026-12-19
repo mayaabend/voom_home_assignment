@@ -40,12 +40,12 @@ async def run_lifespan(app: FastAPI) -> AsyncIterator[None]:
             fetch_task = (
                 None
                 if settings.sample_mode
-                else asyncio.create_task(run_fetch_loop(settings, http, db))
+                else asyncio.create_task(run_fetch_loop(settings, http, anthropic_client, db))
             )
             logger.info(
                 "app.started",
                 is_sample_mode=settings.sample_mode,
-                is_author_search_enabled=anthropic_client is not None,
+                is_claude_enabled=anthropic_client is not None,
             )
             try:
                 yield
@@ -60,7 +60,7 @@ async def run_lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 def open_anthropic_client(settings: Settings) -> AbstractAsyncContextManager[AsyncAnthropic | None]:
-    # Sample authors are invented, so paying to search for them would be a waste.
+    # Sample articles and authors are invented, so paying to judge them would be a waste.
     if settings.anthropic_api_key is None or settings.sample_mode:
         return nullcontext()
     # Automatic retries would multiply the wait and the cost; the page has a "Try again" button.

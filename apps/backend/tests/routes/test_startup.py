@@ -1,4 +1,6 @@
+import asyncio
 import json
+import threading
 from pathlib import Path
 
 import pytest
@@ -6,9 +8,12 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
+from src.clients import claude
+from src.common.database import open_database
 from src.common.settings import Settings, get_settings
 from src.main import create_app
 from src.models.article import Topic
+from src.repositories.article_repository import list_waiting_articles
 from src.services.sample_service import SAMPLE_FILE
 from tests.conftest import ArticleFactory, LogReader
 from tests.routes.conftest import ClientStarter, HangingNewsApi, Seeder
@@ -30,6 +35,32 @@ def test_shutdown_cancels_a_running_fetch(
     events = [entry["event"] for entry in read_logs()]
     assert "app.started" in events
     assert events[-1] == "app.stopped"
+
+
+def test_shutdown_cancels_a_running_classification(
+    app_settings: Settings,
+    seed: Seeder,
+    make_article: ArticleFactory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    is_classifying = threading.Event()
+
+    async def hang(*_: object) -> None:
+        is_classifying.set()
+        await asyncio.Event().wait()
+
+    async def count_waiting() -> int:
+        connection = await open_database(app_settings.database_path)
+        waiting_articles = await list_waiting_articles(3, 10, connection)
+        await connection.close()
+        return len(waiting_articles)
+
+    monkeypatch.setattr(claude, "classify_articles", hang)
+    seed([make_article()])
+    settings = app_settings.model_copy(update={"anthropic_api_key": SecretStr("claude-key")})
+    with TestClient(create_app(settings)):
+        assert is_classifying.wait(timeout=2)
+    assert asyncio.run(count_waiting()) == 1
 
 
 def test_topics_are_recalculated_on_startup(
