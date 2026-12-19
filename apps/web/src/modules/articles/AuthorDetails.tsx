@@ -22,6 +22,7 @@ export function AuthorDetails({
   const [isOpen, setIsOpen] = useState(false);
   const fetcher = useFetcher<AuthorData>();
   const panelId = useId();
+  const creditedName = byline.replace(/^by\s+/i, "");
   const loadAuthor = () => void fetcher.load(`/articles/${articleId}/author`);
 
   return (
@@ -38,7 +39,7 @@ export function AuthorDetails({
             setIsOpen(!isOpen);
           }}
         >
-          By {byline.replace(/^by\s+/i, "")}
+          By {creditedName}
         </button>
       </div>
       <div
@@ -55,6 +56,7 @@ export function AuthorDetails({
           ) : (
             <AuthorPanel
               author={fetcher.data.author}
+              creditedName={creditedName}
               publisher={publisher}
               onRetry={loadAuthor}
             />
@@ -66,11 +68,17 @@ export function AuthorDetails({
 
 interface AuthorPanelProps {
   author: AuthorInfo | null;
+  creditedName: string;
   publisher: string;
   onRetry: () => void;
 }
 
-function AuthorPanel({ author, publisher, onRetry }: AuthorPanelProps) {
+function AuthorPanel({
+  author,
+  creditedName,
+  publisher,
+  onRetry,
+}: AuthorPanelProps) {
   const retryButton = (
     <button type="button" onClick={onRetry}>
       Try again
@@ -84,9 +92,16 @@ function AuthorPanel({ author, publisher, onRetry }: AuthorPanelProps) {
       </>
     );
   }
+  const isCreditedToPublisher =
+    author.profile_status === "not_a_person" &&
+    creditedName.toLowerCase() === publisher.toLowerCase();
   return (
     <>
-      <AuthorProfile author={author} />
+      {isCreditedToPublisher ? (
+        <p>{`Credited to ${publisher}, not to a named reporter`}</p>
+      ) : (
+        <AuthorProfile author={author} />
+      )}
       {author.profile_status === "unavailable" && retryButton}
       <p>
         {`Published by ${publisher} · ${formatArticleCount(author.stored_article_count)}`}
@@ -102,7 +117,7 @@ function AuthorPanel({ author, publisher, onRetry }: AuthorPanelProps) {
       )}
       {author.other_articles.length > 0 && (
         <>
-          <h4>More stored articles by this author</h4>
+          <h4>More stored articles with this byline</h4>
           <ul>
             {author.other_articles.map((article) => (
               <li key={article.id}>
@@ -147,7 +162,8 @@ const PROFILE_HEADINGS = {
 
 const MISSING_PROFILE_MESSAGES = {
   no_match: "No reliable author profile found",
-  not_a_person: "This byline does not name a person",
+  not_a_person:
+    "This byline isn't a reporter's full name, so no profile was looked up",
   unavailable: "Author profile is unavailable right now",
 };
 

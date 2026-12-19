@@ -163,7 +163,10 @@ test("a byline that names nobody has no web search link", async () => {
 
 test.each([
   ["no_match", "No reliable author profile found"],
-  ["not_a_person", "This byline does not name a person"],
+  [
+    "not_a_person",
+    "This byline isn't a reporter's full name, so no profile was looked up",
+  ],
   ["unavailable", "Author profile is unavailable right now"],
 ] as const)(
   "%s is explained, and other articles are still listed",
@@ -180,12 +183,26 @@ test.each([
     await openAuthor();
     expect(await screen.findByText(message)).toBeVisible();
     expect(
-      screen.getByText("More stored articles by this author"),
+      screen.getByText("More stored articles with this byline"),
     ).toBeVisible();
     expect(screen.getByRole("link", { name: "Earlier story" })).toHaveAttribute(
       "href",
       "https://example.com/earlier",
     );
+  },
+);
+
+test.each(["Example News", "By EXAMPLE NEWS"])(
+  "the byline %j is explained as the publisher's own",
+  async (byline) => {
+    serveAuthor({ name: null, profile_status: "not_a_person" });
+    await openPage(byline);
+    await userEvent.click(screen.getByRole("button", { name: /^By/ }));
+    expect(
+      await screen.findByText(
+        "Credited to Example News, not to a named reporter",
+      ),
+    ).toBeVisible();
   },
 );
 
