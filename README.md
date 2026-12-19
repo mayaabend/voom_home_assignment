@@ -26,7 +26,7 @@ cp .env.example .env    # and set NEWS_API_KEY
 make run
 ```
 
-The first fetch starts immediately and takes a few seconds. `.env.example` describes every setting.
+`NEWS_API_KEY` is the only setting you need. The first fetch starts immediately and takes a few seconds.
 
 For better results, also set `ANTHROPIC_API_KEY`. This is optional and paid, and turns on two features:
 
@@ -34,6 +34,8 @@ For better results, also set `ANTHROPIC_API_KEY`. This is optional and paid, and
   which topic fits. This costs about $0.003 per 100 articles. Without a key, word rules decide.
 - **Author search:** Claude searches the web the first time you open an author who is not on Wikipedia, and
   the answer is saved. Four test searches cost about $0.10 each and took 3 to 7 seconds.
+
+Every other setting has a default that works. `.env.example` lists them.
 
 <details>
 <summary>Without make</summary>

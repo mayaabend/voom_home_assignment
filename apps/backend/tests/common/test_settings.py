@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 import pytest
@@ -63,10 +64,19 @@ def test_documented_defaults_apply(monkeypatch: pytest.MonkeyPatch) -> None:
     assert "(https://github.com/mayaabend/voom_home_assignment)" in settings.wikipedia_user_agent
 
 
-def test_env_example_lists_every_setting() -> None:
+def test_env_example_lists_every_setting_with_its_default(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     env_example = (Path(__file__).parents[4] / ".env.example").read_text()
-    listed_names = {line.split("=")[0] for line in env_example.splitlines() if "=" in line}
-    assert {name.upper() for name in Settings.model_fields} <= listed_names
+    uncommented_example = re.sub(r"^# (?=[A-Z_]+=)", "", env_example, flags=re.MULTILINE)
+    listed_names = set(re.findall(r"^([A-Z_]+)=", uncommented_example, flags=re.MULTILINE))
+    assert listed_names == {name.upper() for name in Settings.model_fields}
+
+    env_file = tmp_path / ".env"
+    env_file.write_text(uncommented_example)
+    monkeypatch.setenv("NEWS_API_KEY", "secret-key")
+    example_settings = Settings(_env_file=env_file)  # pyright: ignore[reportCallIssue]
+    assert example_settings == load_settings()
 
 
 def test_spaces_around_the_api_key_are_removed(monkeypatch: pytest.MonkeyPatch) -> None:
