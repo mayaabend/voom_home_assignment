@@ -1,0 +1,50 @@
+import aiosqlite
+import pytest
+
+from src.models.article import Topic
+from src.repositories.article_repository import get_article, insert_new_articles
+from src.services.topic_service import classify_topic, reclassify_articles
+from tests.conftest import ArticleFactory
+
+
+@pytest.mark.parametrize(
+    ("title", "expected"),
+    [
+        ("FAA delays Part 108 rule", Topic.REGULATION),
+        ("New BVLOS proposal published", Topic.REGULATION),
+        ("City bans drones over parks", Topic.REGULATION),
+        ("Drone crash injures two", Topic.SAFETY),
+        ("Near-miss between drone and airliner", Topic.SAFETY),
+        ("Startup raises funding for drone delivery", Topic.INDUSTRY),
+        ("Farmers turn to agricultural drones", Topic.INDUSTRY),
+        ("Troops hit by drone strike", Topic.MILITARY),
+        ("Army asks FAA for drone waiver after missile test", Topic.MILITARY),
+        ("Drone light show wins award", Topic.OTHER),
+        ("Software warranty for drones", Topic.OTHER),
+        ("Banana farm photographed from above", Topic.OTHER),
+        ("", Topic.OTHER),
+    ],
+)
+def test_title_is_classified(title: str, expected: Topic) -> None:
+    assert classify_topic(title, None) == expected
+
+
+def test_description_is_used() -> None:
+    assert classify_topic("Big week ahead", "The FAA will publish its rule") == Topic.REGULATION
+
+
+def test_words_do_not_join_across_title_and_description() -> None:
+    assert classify_topic("Why remote", "ID cards matter") == Topic.OTHER
+
+
+async def test_reclassify_updates_only_changed_articles(
+    db: aiosqlite.Connection, make_article: ArticleFactory
+) -> None:
+    outdated = make_article(title="Drone crash", topic=Topic.OTHER)
+    current = make_article(title="Drone show", topic=Topic.OTHER)
+    await insert_new_articles([outdated, current], db)
+    assert await reclassify_articles(db) == 1
+    stored_article = await get_article(outdated.id, db)
+    assert stored_article is not None
+    assert stored_article.topic == Topic.SAFETY
+    assert await reclassify_articles(db) == 0

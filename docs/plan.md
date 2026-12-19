@@ -16,7 +16,7 @@
 |---|---|---|
 | 1 | Backend foundation | Done |
 | 2 | Store and search articles | Done |
-| 3 | Topic rules | Not started |
+| 3 | Topic rules | Done |
 | 4 | News API client | Not started |
 | 5 | Collect news on a schedule | Not started |
 | 6 | Articles and status API | Not started |
@@ -185,7 +185,7 @@ async def test_update_topics_changes_filter_results(): ...
 
 **Interfaces:** Consumes Task 2. Produces `classify_topic(title: str, description: str | None) -> Topic` and `reclassify_articles(db) -> int` (number changed).
 
-- [ ] **Step 1: Write failing tests.**
+- [x] **Step 1: Write failing tests.**
 
 ```python
 @pytest.mark.parametrize(("title", "expected"), [
@@ -203,9 +203,9 @@ def test_description_is_used(): ...
 async def test_reclassify_updates_only_changed_articles(): ...
 ```
 
-- [ ] **Step 2: Run** the file — expected: FAIL.
-- [ ] **Step 3: Implement** as an ordered mapping of `Topic` to terms, compiled into case-insensitive whole-word patterns. Start with the design's example terms and list plurals and verb forms explicitly.
-- [ ] **Step 4: Run** `make lint test` — expected: all pass. **Commit:** `Add topic rules`
+- [x] **Step 2: Run** the file — expected: FAIL.
+- [x] **Step 3: Implement** as an ordered mapping of `Topic` to terms, compiled into case-insensitive whole-word patterns. Start with the design's example terms and list plurals and verb forms explicitly.
+- [x] **Step 4: Run** `make lint test` — expected: all pass. **Commit:** `Add topic rules`
 
 ---
 
