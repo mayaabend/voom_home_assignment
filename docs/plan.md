@@ -19,7 +19,7 @@
 | 3 | Topic rules | Done |
 | 4 | News API client | Done |
 | 5 | Collect news on a schedule | Done |
-| 6 | Articles and status API | Not started |
+| 6 | Articles and status API | Done |
 | 7 | Author information | Not started |
 | 8 | Sample mode | Not started |
 | 9 | News page | Not started |
@@ -293,7 +293,7 @@ async def test_fetch_logs_share_the_fetch_run_id(): ...
 - `StatusResponse`: `last_success_at: datetime | None`, `is_latest_attempt_failed: bool`, `is_sample_mode: bool`
 - Error body: `{"error": {"code": str, "message": str}}`
 
-- [ ] **Step 1: Write failing tests** with `TestClient`, a pre-filled temporary database and a faked fetch.
+- [x] **Step 1: Write failing tests** with `TestClient`, a pre-filled temporary database and a faked fetch.
 
 ```python
 def test_articles_default_to_20_newest(): ...
@@ -314,10 +314,10 @@ def test_shutdown_cancels_a_running_fetch(): ...
 def test_topics_are_recalculated_on_startup(): ...
 ```
 
-- [ ] **Step 2: Run** the files — expected: FAIL.
-- [ ] **Step 3: Implement.** Startup order: configure logging, open the database, reclassify topics, create the HTTP client, start the fetch loop. Shutdown runs in reverse and waits for the cancelled task. Mount routes under `/api`. `request_logging.py` creates the `request_id`, binds it and emits the `http.*` events. It must be the outermost layer so that 500 responses carry the id too. Add `make run`: `uv run uvicorn --app-dir apps/backend --factory src.main:create_app --host 127.0.0.1 --port 8000 --no-access-log`, because the access log would repeat each request and include the search text.
-- [ ] **Step 4: Check it by hand.** Run `NEWS_API_KEY=invalid make run`, then `curl -s 127.0.0.1:8000/api/status` and `curl -s '127.0.0.1:8000/api/articles?q=faa'`. Expected: the status shows a failed latest attempt, the article list is empty, the server keeps running, and the log has no key in it.
-- [ ] **Step 5: Run** `make lint test` — expected: all pass. **Commit:** `Add articles and status API`
+- [x] **Step 2: Run** the files — expected: FAIL.
+- [x] **Step 3: Implement.** Startup order: configure logging, open the database, reclassify topics, create the HTTP client, start the fetch loop. Shutdown runs in reverse and waits for the cancelled task. Mount routes under `/api`. `request_logging.py` creates the `request_id`, binds it and emits the `http.*` events. It must be the outermost layer so that 500 responses carry the id too. Add `make run`: `uv run uvicorn --app-dir apps/backend --factory src.main:create_app --host 127.0.0.1 --port 8000 --no-access-log`, because the access log would repeat each request and include the search text.
+- [x] **Step 4: Check it by hand.** Run `NEWS_API_KEY=invalid make run`, then `curl -s 127.0.0.1:8000/api/status` and `curl -s '127.0.0.1:8000/api/articles?q=faa'`. Expected: the status shows a failed latest attempt, the article list is empty, the server keeps running, and the log has no key in it.
+- [x] **Step 5: Run** `make lint test` — expected: all pass. **Commit:** `Add articles and status API`
 
 ---
 

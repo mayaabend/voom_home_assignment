@@ -38,6 +38,12 @@ def configure_logging(level: str) -> None:
     for library_name in PRIVATE_LIBRARY_LOGGERS:
         logging.getLogger(library_name).setLevel(logging.WARNING)
 
+    # uvicorn installs its own plain-text handlers before this runs.
+    for server_logger_name in ("uvicorn", "uvicorn.error"):
+        server_logger = logging.getLogger(server_logger_name)
+        server_logger.handlers = []
+        server_logger.propagate = True
+
     structlog.configure(
         processors=[
             structlog.stdlib.filter_by_level,

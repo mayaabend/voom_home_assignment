@@ -39,3 +39,11 @@ def test_libraries_do_not_log_private_details(
     configure_logging("DEBUG")
     logging.getLogger(library_name).info("GET https://example.com/?q=private")
     assert capsys.readouterr().err == ""
+
+
+def test_server_messages_use_the_same_format(capsys: pytest.CaptureFixture[str]) -> None:
+    server_logger = logging.getLogger("uvicorn.error")
+    logging.getLogger("uvicorn").addHandler(logging.StreamHandler())
+    configure_logging("INFO")
+    server_logger.info("Application startup complete.")
+    assert json.loads(capsys.readouterr().err)["event"] == "Application startup complete."

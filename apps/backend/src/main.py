@@ -1,0 +1,56 @@
+import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager, suppress
+
+import httpx
+from fastapi import FastAPI
+
+from src.common.database import open_database
+from src.common.logger import configure_logging, get_logger
+from src.common.settings import Settings, get_settings
+from src.routes.exception_handlers import register_exception_handlers
+from src.routes.request_logging import register_request_logging
+from src.routes.router import api_router
+from src.services.ingestion_service import run_fetch_loop
+from src.services.topic_service import reclassify_articles
+
+logger = get_logger(__name__)
+
+
+@asynccontextmanager
+async def run_lifespan(app: FastAPI) -> AsyncIterator[None]:
+    settings: Settings = app.state.settings
+    db = await open_database(settings.database_path)
+    app.state.db = db
+    try:
+        await reclassify_articles(db)
+        async with httpx.AsyncClient() as http:
+            app.state.http = http
+            fetch_task = (
+                None
+                if settings.sample_mode
+                else asyncio.create_task(run_fetch_loop(settings, http, db))
+            )
+            logger.info("app.started", is_sample_mode=settings.sample_mode)
+            try:
+                yield
+            finally:
+                if fetch_task is not None:
+                    fetch_task.cancel()
+                    with suppress(asyncio.CancelledError):
+                        await fetch_task
+    finally:
+        await db.close()
+        logger.info("app.stopped")
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    app_settings = settings or get_settings()
+    configure_logging(app_settings.log_level)
+
+    app = FastAPI(title="Drone news", lifespan=run_lifespan)
+    app.state.settings = app_settings
+    register_exception_handlers(app)
+    register_request_logging(app)
+    app.include_router(api_router)
+    return app

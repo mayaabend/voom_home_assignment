@@ -2,14 +2,17 @@ import json
 import logging
 from collections.abc import AsyncIterator, Callable, Iterator
 from datetime import UTC, datetime
+from io import StringIO
 from itertools import count
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import aiosqlite
 import pytest
 import structlog
 
+from src.common import logger as logger_module
 from src.common.database import open_database
 from src.models.article import Article, Topic
 
@@ -29,9 +32,21 @@ def restore_logging() -> Iterator[None]:
 
 
 @pytest.fixture
-def read_logs(capsys: pytest.CaptureFixture[str]) -> LogReader:
-    """Return the JSON log lines written since the last call."""
-    return lambda: [json.loads(line) for line in capsys.readouterr().err.splitlines()]
+def read_logs(monkeypatch: pytest.MonkeyPatch) -> LogReader:
+    """Return the JSON log lines written since the last call.
+
+    Logs go to a private stream, because pytest replaces sys.stderr between setup and the test.
+    """
+    log_stream = StringIO()
+    monkeypatch.setattr(logger_module, "sys", SimpleNamespace(stderr=log_stream))
+
+    def read_new_entries() -> list[dict[str, Any]]:
+        lines = log_stream.getvalue().splitlines()
+        log_stream.seek(0)
+        log_stream.truncate()
+        return [json.loads(line) for line in lines]
+
+    return read_new_entries
 
 
 @pytest.fixture

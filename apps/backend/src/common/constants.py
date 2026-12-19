@@ -4,3 +4,9 @@ DEFAULT_FETCH_INTERVAL_MINUTES = 60
 
 # The free News API plan allows 100 requests a day; every 15 minutes uses 96.
 MIN_FETCH_INTERVAL_MINUTES = 15
+
+DEFAULT_PAGE_SIZE = 20
+MAX_PAGE_SIZE = 100
+# Keeps the row offset well inside SQLite's integer range.
+MAX_PAGE = 1_000_000
+MAX_QUERY_LENGTH = 200
