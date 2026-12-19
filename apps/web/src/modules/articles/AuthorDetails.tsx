@@ -1,16 +1,20 @@
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { useFetcher } from "react-router";
 
 import type { AuthorInfo } from "../../shared/api/client";
 import type { AuthorData } from "./authorLoader";
 
 interface AuthorDetailsProps {
+  /** The line the author's name belongs on, shown before it. */
+  children: ReactNode;
   articleId: string;
   byline: string;
   publisher: string;
 }
 
+/** The article's details line ending with its author, and the panel that the name opens. */
 export function AuthorDetails({
+  children,
   articleId,
   byline,
   publisher,
@@ -21,19 +25,22 @@ export function AuthorDetails({
   const loadAuthor = () => void fetcher.load(`/articles/${articleId}/author`);
 
   return (
-    <div className="author">
-      <button
-        type="button"
-        className="author-button"
-        aria-expanded={isOpen}
-        aria-controls={panelId}
-        onClick={() => {
-          if (!isOpen && !fetcher.data) loadAuthor();
-          setIsOpen(!isOpen);
-        }}
-      >
-        By {byline.replace(/^by\s+/i, "")}
-      </button>
+    <>
+      <div className="card-details">
+        {children}
+        <button
+          type="button"
+          className="author-button"
+          aria-expanded={isOpen}
+          aria-controls={panelId}
+          onClick={() => {
+            if (!isOpen && !fetcher.data) loadAuthor();
+            setIsOpen(!isOpen);
+          }}
+        >
+          By {byline.replace(/^by\s+/i, "")}
+        </button>
+      </div>
       <div
         id={panelId}
         className="author-panel"
@@ -53,7 +60,7 @@ export function AuthorDetails({
             />
           ))}
       </div>
-    </div>
+    </>
   );
 }
 

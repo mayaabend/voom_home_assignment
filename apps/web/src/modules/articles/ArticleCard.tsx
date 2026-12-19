@@ -6,6 +6,13 @@ import { TOPIC_LABELS } from "./searchParams";
 
 export function ArticleCard({ article }: { article: Article }) {
   const [isImageBroken, setIsImageBroken] = useState(false);
+  const byline = article.author?.trim();
+  const topicAndSource = (
+    <>
+      <span className="card-topic">{TOPIC_LABELS[article.topic]}</span>
+      <span>{article.source_name}</span>
+    </>
+  );
   return (
     <article className="card">
       {article.image_url && !isImageBroken ? (
@@ -42,16 +49,16 @@ export function ArticleCard({ article }: { article: Article }) {
         {article.description && (
           <p className="card-description">{article.description}</p>
         )}
-        <p className="card-details">
-          <span className="card-topic">{TOPIC_LABELS[article.topic]}</span>
-          <span>{article.source_name}</span>
-        </p>
-        {article.author?.trim() && (
+        {byline ? (
           <AuthorDetails
             articleId={article.id}
-            byline={article.author.trim()}
+            byline={byline}
             publisher={article.source_name}
-          />
+          >
+            {topicAndSource}
+          </AuthorDetails>
+        ) : (
+          <div className="card-details">{topicAndSource}</div>
         )}
       </div>
     </article>

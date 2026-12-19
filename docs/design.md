@@ -230,7 +230,7 @@ offers a link to search the web for the author, so it is useful without a profil
   A notice appears when the latest fetch failed.
 - Works on phones and with a keyboard. A drone icon on a topic color replaces missing or
   broken images.
-- Poppins font with a navy, blue and cyan palette, checked for readable contrast.
+- Poppins font with a navy palette and a coral accent, checked for readable contrast.
 
 The page uses React, TypeScript, Vite and React Router. API types are generated from the backend's
 OpenAPI schema.

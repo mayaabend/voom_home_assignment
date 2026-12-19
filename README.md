@@ -116,4 +116,4 @@ Tests use real SQLite files and never call News API, Wikipedia or Claude.
 ## Credits
 
 The drone icon is from [Font-GIS](https://github.com/Viglino/font-gis) by Jean-Marc Viglino, licensed under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and cropped.
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), cropped and recolored.
