@@ -20,7 +20,7 @@
 | 4 | News API client | Done |
 | 5 | Collect news on a schedule | Done |
 | 6 | Articles and status API | Done |
-| 7 | Author information | Not started |
+| 7 | Author information | Done |
 | 8 | Sample mode | Not started |
 | 9 | News page | Not started |
 | 10 | Author details on the page | Not started |
@@ -63,7 +63,8 @@ Status is `Not started`, `In progress`, `Done` or `Blocked`. Update it, and tick
 | Event | Level | Fields | Task |
 |---|---|---|---|
 | `news_api.request_completed`, `wikipedia.request_completed` | info | `status_code`, `duration_ms` | 4, 7 |
-| `news_api.request_failed`, `wikipedia.request_failed` | warning | `error_code`, `duration_ms` | 4, 7 |
+| `news_api.request_failed` | warning | `error_code`, `duration_ms` | 4 |
+| `wikipedia.request_failed` | warning | `error_code`, `status_code` if there was a response, `duration_ms` | 7 |
 | `news_api.article_skipped`, `ingestion.article_skipped` | warning | `reason` | 4, 5 |
 | `ingestion.fetch_completed` | info | `received_count`, `new_article_count`, `duration_ms` | 5 |
 | `ingestion.fetch_failed` | error | `error_code`, `error_type`, `duration_ms` | 5 |
@@ -335,7 +336,7 @@ def test_topics_are_recalculated_on_startup(): ...
 - `get_author_info(article_id: str, user_agent: str, http: httpx.AsyncClient, db) -> AuthorInfo`
 - `GET /api/articles/{article_id}/author` → `AuthorResponse`: `name: str | None`, `profile_status`, `summary: str | None`, `profile_url: str | None`, `other_articles: list[ArticleResponse]`
 
-- [ ] **Step 1: Write failing tests.**
+- [x] **Step 1: Write failing tests.**
 
 ```python
 @pytest.mark.parametrize(("byline", "expected"), [
@@ -361,9 +362,9 @@ def test_unknown_article_returns_404(): ...
 
 Client tests cover parsing, an HTTP 500, a timeout, a 200 response containing `error`, and a response with no `query` key (returns `[]`).
 
-- [ ] **Step 2: Run** the files — expected: FAIL.
-- [ ] **Step 3: Implement.** Call `https://en.wikipedia.org/w/api.php` with `action=query`, `format=json`, `formatversion=2`, `generator=search`, `gsrlimit=5`, `prop=extracts|description|info|pageprops`, `exintro=1`, `explaintext=1`, `exsentences=2`, `exlimit=5`, `inprop=url`, `ppprop=disambiguation`, with a 5-second timeout. Emit the `wikipedia.*` events. Journalism roles: journalist, reporter, correspondent, editor, columnist.
-- [ ] **Step 4: Run** `make lint test` — expected: all pass. **Commit:** `Add author information`
+- [x] **Step 2: Run** the files — expected: FAIL.
+- [x] **Step 3: Implement.** Call `https://en.wikipedia.org/w/api.php` with `action=query`, `format=json`, `formatversion=2`, `generator=search`, `gsrlimit=5`, `prop=extracts|description|info|pageprops`, `exintro=1`, `explaintext=1`, `exsentences=2`, `exlimit=5`, `inprop=url`, `ppprop=disambiguation`, with a 5-second timeout. Emit the `wikipedia.*` events. Journalism roles: journalist, reporter, correspondent, editor, columnist.
+- [x] **Step 4: Run** `make lint test` — expected: all pass. **Commit:** `Add author information`
 
 ---
 

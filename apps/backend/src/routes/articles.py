@@ -1,4 +1,5 @@
 from datetime import datetime
+from http import HTTPStatus
 from typing import Annotated, Self
 
 from fastapi import APIRouter, Query
@@ -12,8 +13,10 @@ from src.common.constants import (
 )
 from src.common.pagination import PaginatedResponse
 from src.models.article import Article, Topic
-from src.routes.deps import DatabaseDependency
-from src.services import article_service
+from src.models.author import AuthorInfo, ProfileStatus
+from src.routes.deps import DatabaseDependency, HttpDependency, SettingsDependency
+from src.routes.exception_handlers import ErrorResponse
+from src.services import article_service, author_service
 
 router = APIRouter(prefix="/articles", tags=["articles"])
 
@@ -35,6 +38,26 @@ class ArticleResponse(BaseModel):
         return cls(**article.model_dump(include=set(cls.model_fields)))
 
 
+class AuthorResponse(BaseModel):
+    name: str | None
+    profile_status: ProfileStatus
+    summary: str | None
+    profile_url: str | None
+    other_articles: list[ArticleResponse]
+
+    @classmethod
+    def from_author_info(cls, author: AuthorInfo) -> Self:
+        return cls(
+            name=author.name,
+            profile_status=author.profile_status,
+            summary=author.summary,
+            profile_url=author.profile_url,
+            other_articles=[
+                ArticleResponse.from_article(article) for article in author.other_articles
+            ],
+        )
+
+
 @router.get("")
 async def list_articles(
     db: DatabaseDependency,
@@ -53,3 +76,18 @@ async def list_articles(
         page=page,
         page_size=page_size,
     )
+
+
+@router.get(
+    "/{article_id}/author", responses={HTTPStatus.NOT_FOUND.value: {"model": ErrorResponse}}
+)
+async def get_author(
+    article_id: str,
+    db: DatabaseDependency,
+    http: HttpDependency,
+    settings: SettingsDependency,
+) -> AuthorResponse:
+    author = await author_service.get_author_info(
+        article_id, settings.wikipedia_user_agent, http, db
+    )
+    return AuthorResponse.from_author_info(author)

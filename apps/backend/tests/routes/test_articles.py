@@ -3,6 +3,8 @@ from datetime import UTC, datetime, timedelta
 import pytest
 from fastapi.testclient import TestClient
 
+from src.clients import wikipedia
+from src.clients.wikipedia import WikipediaPage
 from src.models.article import Topic
 from tests.conftest import ArticleFactory
 from tests.routes.conftest import ClientStarter, Seeder
@@ -78,3 +80,36 @@ def test_invalid_input_returns_422_in_error_format(query_string: str, client: Te
             "message": f"Invalid value for: {query_string.split('=')[0]}",
         }
     }
+
+
+def test_author_endpoint_returns_profile_and_other_articles(
+    seed: Seeder,
+    start_client: ClientStarter,
+    make_article: ArticleFactory,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def find_nothing(*_: object) -> list[WikipediaPage]:
+        return []
+
+    monkeypatch.setattr(wikipedia, "search_pages", find_nothing)
+    article, other_article = (
+        make_article(author="By Jane Smith"),
+        make_article(author="By Jane Smith"),
+    )
+    seed([article, other_article])
+    with start_client() as client:
+        response = client.get(f"/api/articles/{article.id}/author")
+    assert response.status_code == 200
+    assert response.json() == {
+        "name": "Jane Smith",
+        "profile_status": "no_match",
+        "summary": None,
+        "profile_url": None,
+        "other_articles": [other_article.model_dump(mode="json", exclude={"created_at"})],
+    }
+
+
+def test_author_of_unknown_article_returns_404(client: TestClient) -> None:
+    response = client.get("/api/articles/missing/author")
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "article_not_found"
