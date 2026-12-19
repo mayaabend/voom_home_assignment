@@ -4,7 +4,7 @@ import aiosqlite
 
 from src.common.constants import DEFAULT_PAGE_SIZE
 from src.models.article import Topic
-from src.repositories.article_repository import list_all_articles
+from src.repositories.article_repository import list_all_articles, search_articles
 from src.services.author_service import parse_person_name
 from src.services.sample_service import load_sample_articles
 
@@ -41,6 +41,13 @@ async def test_samples_show_each_kind_of_author(db: aiosqlite.Connection) -> Non
         for article in articles
     )
     assert any(author and authors.count(author) >= 3 for author in authors)
+
+
+async def test_search_suggested_on_the_page_finds_a_sample(db: aiosqlite.Connection) -> None:
+    await load_sample_articles(NOW, db)
+    # The search box on the web page suggests these words.
+    _, total = await search_articles("FAA rule", None, DEFAULT_PAGE_SIZE, 0, db)
+    assert total > 0
 
 
 async def test_loading_twice_adds_nothing(db: aiosqlite.Connection) -> None:
