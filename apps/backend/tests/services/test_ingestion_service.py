@@ -86,6 +86,13 @@ async def test_new_articles_are_stored_with_topics(
     assert article.published_at == NOW
 
 
+async def test_new_article_without_a_drone_headline_is_stored_hidden(
+    news: FakeNewsApi, settings: Settings, db: aiosqlite.Connection
+) -> None:
+    (article,) = await fetch_and_list([build_news(title="Scene: Saguaro")], news, settings, db)
+    assert not article.is_drone_news
+
+
 @pytest.mark.parametrize(
     "overrides",
     [

@@ -70,7 +70,7 @@ def make_article() -> ArticleFactory:
         fields: dict[str, Any] = {
             "id": f"article-{number}",
             "url": f"https://example.com/{number}",
-            "title": f"Headline {number}",
+            "title": f"Drone headline {number}",
             "source_name": "Example News",
             "description": None,
             "content_snippet": None,

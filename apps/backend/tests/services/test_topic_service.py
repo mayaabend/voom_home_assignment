@@ -1,9 +1,14 @@
 import aiosqlite
 import pytest
 
-from src.models.article import Topic
-from src.repositories.article_repository import get_article, insert_new_articles
-from src.services.topic_service import classify_topic, reclassify_articles
+from src.models.article import ArticleLabel, ClassifiedBy, Topic
+from src.repositories.article_repository import (
+    get_article,
+    insert_new_articles,
+    list_all_articles,
+    save_claude_labels,
+)
+from src.services.topic_service import classify_topic, label_by_rules, reclassify_articles
 from tests.conftest import ArticleFactory
 
 
@@ -76,3 +81,51 @@ async def test_reclassify_updates_only_changed_articles(
     assert stored_article is not None
     assert stored_article.topic == Topic.SAFETY
     assert await reclassify_articles(db) == 0
+
+
+@pytest.mark.parametrize(
+    ("title", "expected"),
+    [
+        ("Germany's Helsing to supply Ukraine with 6,000 drones", True),
+        ("UAV propeller study published", True),
+        ("Unmanned aircraft rules updated", True),
+        ("Quadcopter lands on roof", True),
+        ("Anti-drone system unveiled", True),
+        ("REQ: Native Instruments Scene: Saguaro", False),
+        ("Russian central bank keeps key rate on hold at 14%", False),
+        ("Android update released", False),
+        # Known mistakes of the rules, which only Claude corrects.
+        ('DJI Mini 5 Pro 1" CMOS 4K Camera Drone for $566 + free shipping', True),
+        ("Israeli defense firm wins $200 million US Army contract", False),
+    ],
+)
+def test_headline_decides_whether_it_is_drone_news(title: str, expected: bool) -> None:
+    assert label_by_rules(title, "A drone is mentioned here").is_drone_news is expected
+
+
+def test_rule_label_includes_the_topic() -> None:
+    assert label_by_rules("Drone crash", None) == ArticleLabel(
+        is_drone_news=True, topic=Topic.SAFETY
+    )
+
+
+async def test_reclassify_hides_articles_without_a_drone_headline(
+    db: aiosqlite.Connection, make_article: ArticleFactory
+) -> None:
+    article = make_article(title="Scene: Saguaro")
+    await insert_new_articles([article], db)
+    assert await reclassify_articles(db) == 1
+    assert await get_article(article.id, db) is None
+
+
+async def test_reclassify_skips_articles_judged_by_claude(
+    db: aiosqlite.Connection, make_article: ArticleFactory
+) -> None:
+    article = make_article(title="Firm wins contract")
+    await insert_new_articles([article], db)
+    claude_label = ArticleLabel(is_drone_news=True, topic=Topic.INDUSTRY)
+    await save_claude_labels({article.id: claude_label}, [], db)
+    assert await reclassify_articles(db) == 0
+    (stored,) = await list_all_articles(db)
+    assert (stored.is_drone_news, stored.topic) == (True, Topic.INDUSTRY)
+    assert stored.classified_by == ClassifiedBy.CLAUDE

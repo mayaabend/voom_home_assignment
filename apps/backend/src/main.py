@@ -30,8 +30,10 @@ async def run_lifespan(app: FastAPI) -> AsyncIterator[None]:
     app.state.db = db
     try:
         if settings.sample_mode:
+            # Some sample headlines have no drone word, so the rules would hide them.
             await load_sample_articles(datetime.now(UTC), db)
-        await reclassify_articles(db)
+        else:
+            await reclassify_articles(db)
         async with httpx.AsyncClient() as http, open_anthropic_client(settings) as anthropic_client:
             app.state.http = http
             app.state.anthropic_client = anthropic_client

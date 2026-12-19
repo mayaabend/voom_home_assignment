@@ -1,8 +1,14 @@
-"""The vocabulary behind topic labels. Add a test headline for every change."""
+"""The vocabulary behind relevance and topic labels. Add a test headline for every change."""
 
 import re
 
 from src.models.article import Topic
+
+# An article counts as drone news if its headline has one of these. Used until Claude judges it.
+DRONE_TERMS: tuple[str, ...] = (
+    "drone", "drones", "uav", "uavs", "uas", "unmanned aircraft", "unmanned aerial", "quadcopter",
+    "quadcopters",
+)  # fmt: skip
 
 # Order matters: the first matching topic wins. Military comes first so that war reporting
 # stays out of the topics that matter to people who fly drones for work.

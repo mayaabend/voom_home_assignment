@@ -17,7 +17,7 @@ from src.common.timing import elapsed_ms
 from src.models.article import Article
 from src.models.fetch_run import FetchRun
 from src.repositories import article_repository, fetch_run_repository
-from src.services.topic_service import classify_topic
+from src.services.topic_service import label_by_rules
 
 # News API replaces the title of articles that publishers withdrew.
 REMOVED_TITLE = "[Removed]"
@@ -126,6 +126,7 @@ def _build_article(received: NewsApiArticle, created_at: datetime) -> Article | 
         logger.warning("ingestion.article_skipped", reason="invalid_url")
         return None
     image_url = received.image_url
+    label = label_by_rules(title, received.description)
     return Article(
         id=str(uuid4()),
         url=received.url,
@@ -137,8 +138,8 @@ def _build_article(received: NewsApiArticle, created_at: datetime) -> Article | 
         image_url=image_url if image_url and _is_web_url(image_url) else None,
         published_at=received.published_at,
         created_at=created_at,
-        is_drone_news=True,
-        topic=classify_topic(title, received.description),
+        is_drone_news=label.is_drone_news,
+        topic=label.topic,
     )
 
 

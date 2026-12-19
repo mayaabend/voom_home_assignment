@@ -42,14 +42,14 @@ def test_filters_by_keywords_and_topic(
 ) -> None:
     seed(
         [
+            make_article(title="Drone crash at airport", topic=Topic.SAFETY),
             make_article(title="Drone crash", topic=Topic.SAFETY),
-            make_article(title="Plane crash", topic=Topic.SAFETY),
-            make_article(title="Drone law", topic=Topic.REGULATION),
+            make_article(title="Drone law at airport", topic=Topic.REGULATION),
         ]
     )
     with start_client() as client:
-        body = client.get("/api/articles", params={"q": "drone", "topic": "safety"}).json()
-    assert [article["title"] for article in body["items"]] == ["Drone crash"]
+        body = client.get("/api/articles", params={"q": "airport", "topic": "safety"}).json()
+    assert [article["title"] for article in body["items"]] == ["Drone crash at airport"]
 
 
 def test_page_past_the_end_is_empty_with_total(

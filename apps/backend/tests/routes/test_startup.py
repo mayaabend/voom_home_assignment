@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -8,6 +9,7 @@ from pydantic import SecretStr
 from src.common.settings import Settings, get_settings
 from src.main import create_app
 from src.models.article import Topic
+from src.services.sample_service import SAMPLE_FILE
 from tests.conftest import ArticleFactory, LogReader
 from tests.routes.conftest import ClientStarter, HangingNewsApi, Seeder
 
@@ -45,6 +47,13 @@ def test_sample_mode_never_fetches(database_path: Path, hanging_news_api: Hangin
         assert client.get("/api/status").json()["is_sample_mode"] is True
         assert client.get("/api/articles").json()["total"] >= 25
     assert not hanging_news_api.is_started
+
+
+def test_sample_mode_shows_every_sample(database_path: Path) -> None:
+    settings = Settings(_env_file=None, sample_mode=True, database_path=database_path)  # pyright: ignore
+    sample_count = len(json.loads(SAMPLE_FILE.read_text("utf-8")))
+    with TestClient(create_app(settings)) as client:
+        assert client.get("/api/articles").json()["total"] == sample_count
 
 
 def test_invalid_settings_stop_with_only_a_short_message(
