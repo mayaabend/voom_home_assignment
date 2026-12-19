@@ -137,6 +137,7 @@ def _build_article(received: NewsApiArticle, created_at: datetime) -> Article | 
         image_url=image_url if image_url and _is_web_url(image_url) else None,
         published_at=received.published_at,
         created_at=created_at,
+        is_drone_news=True,
         topic=classify_topic(title, received.description),
     )
 

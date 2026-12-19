@@ -5,14 +5,17 @@ import aiosqlite
 import pytest
 
 from src.common.database import open_database
-from src.models.article import Article, Topic
+from src.models.article import Article, ArticleLabel, ClassifiedBy, Topic
 from src.repositories.article_repository import (
+    count_by_author,
     get_article,
     insert_new_articles,
     list_all_articles,
     list_by_author,
+    list_waiting_articles,
+    save_claude_labels,
     search_articles,
-    update_topics,
+    update_rule_labels,
 )
 from tests.conftest import ArticleFactory
 
@@ -154,12 +157,13 @@ async def test_total_counts_all_pages(
     assert {article.id for article in first_page + second_page} == {a.id for a in articles}
 
 
-async def test_update_topics_changes_filter_results(
+async def test_rule_labels_change_filter_results(
     db: aiosqlite.Connection, make_article: ArticleFactory
 ) -> None:
     article = make_article(title="Drone rule")
     await insert_new_articles([article], db)
-    await update_topics({article.id: Topic.REGULATION}, db)
+    label = ArticleLabel(is_drone_news=True, topic=Topic.REGULATION)
+    await update_rule_labels({article.id: label}, db)
     assert await find_titles(db, "drone", Topic.REGULATION) == ["Drone rule"]
     assert await find_titles(db, None, Topic.OTHER) == []
 
@@ -191,3 +195,83 @@ async def test_failed_batch_stores_nothing(
         await insert_new_articles([first, second], db)
     assert not db.in_transaction
     assert await list_all_articles(db) == []
+
+
+async def test_hidden_articles_are_left_out_of_every_read(
+    db: aiosqlite.Connection, make_article: ArticleFactory
+) -> None:
+    shown = make_article(title="Drone rule", author="Jane Smith")
+    hidden = make_article(title="Drone music", author="Jane Smith", is_drone_news=False)
+    await insert_new_articles([shown, hidden], db)
+    assert await search_articles(None, None, 100, 0, db) == ([shown], 1)
+    assert await search_articles("drone", None, 100, 0, db) == ([shown], 1)
+    assert await search_articles(None, Topic.OTHER, 100, 0, db) == ([shown], 1)
+    assert await get_article(hidden.id, db) is None
+    assert await list_by_author("Jane Smith", "other-id", 5, db) == [shown]
+    assert await count_by_author("Jane Smith", db) == 1
+
+
+async def test_hidden_article_is_not_stored_again(
+    db: aiosqlite.Connection, make_article: ArticleFactory
+) -> None:
+    hidden = make_article(is_drone_news=False)
+    await insert_new_articles([hidden], db)
+    assert await insert_new_articles([make_article(url=hidden.url)], db) == 0
+    assert await find_titles(db) == []
+
+
+async def test_waiting_articles_are_newest_first_and_limited(
+    db: aiosqlite.Connection, make_article: ArticleFactory
+) -> None:
+    oldest, newest, middle = (
+        make_article(published_at=NOON + timedelta(hours=hour)) for hour in (0, 2, 1)
+    )
+    await insert_new_articles([oldest, newest, middle], db)
+    assert await list_waiting_articles(3, 2, db) == [newest, middle]
+
+
+async def test_articles_hidden_by_rules_still_wait_for_claude(
+    db: aiosqlite.Connection, make_article: ArticleFactory
+) -> None:
+    hidden = make_article(is_drone_news=False)
+    await insert_new_articles([hidden], db)
+    assert await list_waiting_articles(3, 10, db) == [hidden]
+
+
+async def test_claude_label_is_saved_and_article_stops_waiting(
+    db: aiosqlite.Connection, make_article: ArticleFactory
+) -> None:
+    article = make_article(is_drone_news=False)
+    await insert_new_articles([article], db)
+    label = ArticleLabel(is_drone_news=True, topic=Topic.SAFETY)
+    await save_claude_labels({article.id: label}, [], db)
+    stored = await get_article(article.id, db)
+    assert stored is not None
+    assert (stored.topic, stored.classified_by) == (Topic.SAFETY, ClassifiedBy.CLAUDE)
+    assert await list_waiting_articles(3, 10, db) == []
+
+
+async def test_article_stops_waiting_after_three_unusable_answers(
+    db: aiosqlite.Connection, make_article: ArticleFactory
+) -> None:
+    article = make_article()
+    await insert_new_articles([article], db)
+    for _ in range(3):
+        assert await list_waiting_articles(3, 10, db) == [article]
+        await save_claude_labels({}, [article.id], db)
+    assert await list_waiting_articles(3, 10, db) == []
+    assert await get_article(article.id, db) == article
+
+
+async def test_rule_labels_never_replace_claude_labels(
+    db: aiosqlite.Connection, make_article: ArticleFactory
+) -> None:
+    article = make_article()
+    await insert_new_articles([article], db)
+    claude_label = ArticleLabel(is_drone_news=True, topic=Topic.SAFETY)
+    await save_claude_labels({article.id: claude_label}, [], db)
+    rule_label = ArticleLabel(is_drone_news=False, topic=Topic.MILITARY)
+    await update_rule_labels({article.id: rule_label}, db)
+    stored = await get_article(article.id, db)
+    assert stored is not None
+    assert stored.topic == Topic.SAFETY

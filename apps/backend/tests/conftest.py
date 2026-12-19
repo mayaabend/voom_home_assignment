@@ -78,6 +78,7 @@ def make_article() -> ArticleFactory:
             "image_url": None,
             "published_at": datetime(2026, 12, 1, 12, tzinfo=UTC),
             "created_at": datetime(2026, 12, 2, 12, tzinfo=UTC),
+            "is_drone_news": True,
             "topic": Topic.OTHER,
         }
         return Article(**(fields | overrides))

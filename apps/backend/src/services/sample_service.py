@@ -44,5 +44,6 @@ def _build_article(number: int, sample: SampleArticle, now: datetime) -> Article
         image_url=None,
         published_at=now - timedelta(hours=sample.hours_ago),
         created_at=now,
+        is_drone_news=True,
         topic=classify_topic(sample.title, sample.description),
     )

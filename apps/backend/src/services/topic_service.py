@@ -2,7 +2,7 @@ import re
 
 import aiosqlite
 
-from src.models.article import Topic
+from src.models.article import ArticleLabel, Topic
 from src.repositories import article_repository
 from src.services.topic_terms import MISLEADING_PHRASES, TOPIC_TERMS
 
@@ -28,9 +28,9 @@ def classify_topic(title: str, description: str | None) -> Topic:
 async def reclassify_articles(db: aiosqlite.Connection) -> int:
     """Apply the current rules to stored articles and return how many changed topic."""
     changed_topics = {
-        article.id: topic
+        article.id: ArticleLabel(is_drone_news=article.is_drone_news, topic=topic)
         for article in await article_repository.list_all_articles(db)
         if (topic := classify_topic(article.title, article.description)) != article.topic
     }
-    await article_repository.update_topics(changed_topics, db)
+    await article_repository.update_rule_labels(changed_topics, db)
     return len(changed_topics)

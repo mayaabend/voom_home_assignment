@@ -32,7 +32,9 @@ def test_article_fields(
     seed([article])
     with start_client() as client:
         (item,) = client.get("/api/articles").json()["items"]
-    assert item == article.model_dump(mode="json", exclude={"created_at"})
+    assert item == article.model_dump(
+        mode="json", exclude={"created_at", "is_drone_news", "classified_by"}
+    )
 
 
 def test_filters_by_keywords_and_topic(
@@ -107,11 +109,26 @@ def test_author_endpoint_returns_profile_and_other_articles(
         "summary": None,
         "source_urls": [],
         "stored_article_count": 2,
-        "other_articles": [other_article.model_dump(mode="json", exclude={"created_at"})],
+        "other_articles": [
+            other_article.model_dump(
+                mode="json", exclude={"created_at", "is_drone_news", "classified_by"}
+            )
+        ],
     }
 
 
 def test_author_of_unknown_article_returns_404(client: TestClient) -> None:
     response = client.get("/api/articles/missing/author")
+    assert response.status_code == 404
+    assert response.json()["error"]["code"] == "article_not_found"
+
+
+def test_author_of_a_hidden_article_is_not_found(
+    seed: Seeder, start_client: ClientStarter, make_article: ArticleFactory
+) -> None:
+    hidden = make_article(title="Scene: Saguaro", author="Jane Smith", is_drone_news=False)
+    seed([hidden])
+    with start_client() as client:
+        response = client.get(f"/api/articles/{hidden.id}/author")
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "article_not_found"

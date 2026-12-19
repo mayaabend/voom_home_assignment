@@ -53,6 +53,13 @@ CREATE TABLE IF NOT EXISTS author_searches (
 );
 """
 
+# Added one by one, because CREATE TABLE IF NOT EXISTS leaves an existing table unchanged.
+ADDED_ARTICLE_COLUMNS = {
+    "is_drone_news": "INTEGER NOT NULL DEFAULT 1",
+    "classified_by": "TEXT NOT NULL DEFAULT 'rules'",
+    "classification_attempts": "INTEGER NOT NULL DEFAULT 0",
+}
+
 
 async def open_database(path: Path) -> aiosqlite.Connection:
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -60,11 +67,21 @@ async def open_database(path: Path) -> aiosqlite.Connection:
     connection.row_factory = aiosqlite.Row
     try:
         await connection.executescript(SCHEMA)
+        await _add_missing_article_columns(connection)
     except BaseException:
         # An open connection keeps its thread running, which would stop the process from exiting.
         await connection.close()
         raise
     return connection
+
+
+async def _add_missing_article_columns(db: aiosqlite.Connection) -> None:
+    cursor = await db.execute("PRAGMA table_info(articles)")
+    existing_columns = {row["name"] for row in await cursor.fetchall()}
+    async with transaction(db):
+        for name, definition in ADDED_ARTICLE_COLUMNS.items():
+            if name not in existing_columns:
+                await db.execute(f"ALTER TABLE articles ADD COLUMN {name} {definition}")
 
 
 @asynccontextmanager

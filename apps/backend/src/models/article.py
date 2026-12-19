@@ -12,6 +12,18 @@ class Topic(str, Enum):
     OTHER = "other"
 
 
+class ClassifiedBy(str, Enum):
+    RULES = "rules"
+    CLAUDE = "claude"
+
+
+class ArticleLabel(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    is_drone_news: bool
+    topic: Topic
+
+
 class Article(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -25,4 +37,6 @@ class Article(BaseModel):
     image_url: str | None
     published_at: datetime
     created_at: datetime
+    is_drone_news: bool
     topic: Topic
+    classified_by: ClassifiedBy = ClassifiedBy.RULES
