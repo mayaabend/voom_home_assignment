@@ -18,7 +18,7 @@
 | 2 | Store and search articles | Done |
 | 3 | Topic rules | Done |
 | 4 | News API client | Done |
-| 5 | Collect news on a schedule | Not started |
+| 5 | Collect news on a schedule | Done |
 | 6 | Articles and status API | Not started |
 | 7 | Author information | Not started |
 | 8 | Sample mode | Not started |
@@ -67,6 +67,7 @@ Status is `Not started`, `In progress`, `Done` or `Blocked`. Update it, and tick
 | `news_api.article_skipped`, `ingestion.article_skipped` | warning | `reason` | 4, 5 |
 | `ingestion.fetch_completed` | info | `received_count`, `new_article_count`, `duration_ms` | 5 |
 | `ingestion.fetch_failed` | error | `error_code`, `error_type`, `duration_ms` | 5 |
+| `ingestion.run_not_recorded` | error, with traceback | `error_type` | 5 |
 | `http.request_completed` | info | `method`, `path` (no query string), `status_code`, `duration_ms` | 6 |
 | `http.request_failed` | error, with traceback | `method`, `path`, `error_type` | 6 |
 | `app.started`, `app.stopped` | info | `is_sample_mode` on start | 6 |
@@ -253,7 +254,7 @@ async def test_timeout_raises_unavailable(): ...
 - `seconds_until_due(last_success_at: datetime | None, now: datetime, interval_minutes: int) -> float`
 - `run_fetch_loop(settings, http, db) -> None`, which runs until cancelled
 
-- [ ] **Step 1: Write failing tests**, replacing `fetch_latest_articles` with a fake.
+- [x] **Step 1: Write failing tests**, replacing `fetch_latest_articles` with a fake.
 
 ```python
 async def test_new_articles_are_stored_with_topics(): ...
@@ -273,9 +274,9 @@ async def test_loop_continues_after_a_failed_fetch(): ...
 async def test_fetch_logs_share_the_fetch_run_id(): ...
 ```
 
-- [ ] **Step 2: Run** the file — expected: FAIL.
-- [ ] **Step 3: Implement.** The loop first waits `seconds_until_due`, then fetches and waits a full interval after every attempt, successful or not. It logs unexpected exceptions and continues, but lets `CancelledError` through. Emit the `ingestion.*` events, with `fetch_id` bound for the whole fetch.
-- [ ] **Step 4: Run** `make lint test` — expected: all pass. **Commit:** `Collect news on a schedule`
+- [x] **Step 2: Run** the file — expected: FAIL.
+- [x] **Step 3: Implement.** The loop first waits `seconds_until_due`, then fetches and waits a full interval after every attempt, successful or not. It logs unexpected exceptions and continues, but lets `CancelledError` through. Emit the `ingestion.*` events, with `fetch_id` bound for the whole fetch.
+- [x] **Step 4: Run** `make lint test` — expected: all pass. **Commit:** `Collect news on a schedule`
 
 ---
 

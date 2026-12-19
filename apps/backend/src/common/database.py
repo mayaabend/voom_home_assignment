@@ -31,6 +31,15 @@ CREATE TRIGGER IF NOT EXISTS index_new_article AFTER INSERT ON articles BEGIN
     INSERT INTO articles_fts (rowid, title, description, content_snippet)
     VALUES (new.row_number, new.title, new.description, new.content_snippet);
 END;
+
+CREATE TABLE IF NOT EXISTS fetch_runs (
+    id TEXT PRIMARY KEY,
+    finished_at TEXT NOT NULL,
+    is_successful INTEGER NOT NULL,
+    new_article_count INTEGER NOT NULL,
+    error_code TEXT
+);
+CREATE INDEX IF NOT EXISTS fetch_runs_by_date ON fetch_runs (finished_at DESC);
 """
 
 
