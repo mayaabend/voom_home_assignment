@@ -1,5 +1,9 @@
 DEFAULT_NEWS_QUERY = 'drone OR drones OR UAV OR "unmanned aircraft"'
 DEFAULT_NEWS_LANGUAGE = "en"
+
+# News API lists every release of drone-related Python packages as an article.
+EXCLUDED_NEWS_DOMAINS = ("pypi.org",)
+
 DEFAULT_FETCH_INTERVAL_MINUTES = 60
 
 # The free News API plan allows 100 requests a day; every 15 minutes uses 96.

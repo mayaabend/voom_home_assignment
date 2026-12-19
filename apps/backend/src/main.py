@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager, suppress
 
 import httpx
 from fastapi import FastAPI
+from pydantic import ValidationError
 
 from src.common.database import open_database
 from src.common.logger import configure_logging, get_logger
@@ -44,8 +45,26 @@ async def run_lifespan(app: FastAPI) -> AsyncIterator[None]:
         logger.info("app.stopped")
 
 
+def load_settings_or_exit() -> Settings:
+    try:
+        return get_settings()
+    except ValidationError as error:
+        # A missing key is the most likely first-run problem, so show it without a traceback.
+        problems = [
+            ": ".join(
+                [
+                    *(str(field).upper() for field in problem["loc"]),
+                    problem["msg"].removeprefix("Value error, "),
+                ]
+            )
+            for problem in error.errors()
+        ]
+        lines = ["Invalid configuration:", *(f"- {problem}" for problem in problems)]
+        raise SystemExit("\n".join(lines)) from None
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
-    app_settings = settings or get_settings()
+    app_settings = settings or load_settings_or_exit()
     configure_logging(app_settings.log_level)
 
     app = FastAPI(title="Drone news", lifespan=run_lifespan)

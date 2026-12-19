@@ -2,7 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal, Self
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from src.common.constants import (
@@ -34,6 +34,11 @@ class Settings(BaseSettings):
     wikipedia_user_agent: str = "drone-news/1.0"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     sample_mode: bool = False
+
+    @field_validator("news_api_key", mode="before")
+    @classmethod
+    def treat_blank_key_as_missing(cls, api_key: object) -> object:
+        return (api_key.strip() or None) if isinstance(api_key, str) else api_key
 
     @model_validator(mode="after")
     def require_api_key_unless_sample_mode(self) -> Self:

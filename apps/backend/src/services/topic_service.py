@@ -4,42 +4,7 @@ import aiosqlite
 
 from src.models.article import Topic
 from src.repositories import article_repository
-
-# Order matters: the first matching topic wins. Military comes first so that war reporting
-# stays out of the topics that matter to people who fly drones for work.
-TOPIC_TERMS: dict[Topic, tuple[str, ...]] = {
-    Topic.MILITARY: (
-        "war", "wars", "wartime", "warfare", "military", "army", "navy", "air force", "troops",
-        "soldier", "soldiers", "missile", "missiles", "strike", "strikes", "airstrike",
-        "airstrikes", "attack", "attacks", "attacked", "combat", "battlefield", "weapon",
-        "weapons", "warhead", "kamikaze", "frontline", "front line", "ceasefire", "pentagon",
-        "nato", "defense ministry", "defence ministry", "shahed", "ukraine", "ukrainian", "russia",
-        "russian", "kremlin", "hezbollah", "hamas", "houthi", "houthis", "gaza", "interceptor",
-        "interceptors",
-    ),
-    Topic.REGULATION: (
-        "faa", "easa", "caa", "part 107", "part 108", "bvlos", "remote id", "regulation",
-        "regulations", "regulator", "regulators", "regulatory", "rule", "rules", "rulemaking",
-        "laws", "new law", "drone law", "legislation", "lawmakers", "drone bill", "senate bill",
-        "house bill", "ban", "bans", "banned", "waiver",
-        "waivers", "license", "licence", "airspace restriction", "airspace restrictions",
-        "no fly zone",
-    ),
-    Topic.SAFETY: (
-        "crash", "crashes", "crashed", "collision", "collisions", "collide", "collides",
-        "collided", "near miss", "near misses", "injured", "injures", "injury", "injuries",
-        "accident", "accidents", "incident", "incidents", "airport disruption", "flights halted",
-        "flights suspended", "airport closed", "unsafe", "hazard", "hazards", "safety",
-        "incursion", "incursions", "unauthorized drone", "unauthorized drones",
-    ),
-    Topic.INDUSTRY: (
-        "delivery", "deliveries", "delivers", "agriculture", "agricultural", "farming", "crop",
-        "crops", "mapping", "survey", "surveying", "inspection", "inspections", "construction",
-        "startup", "startups", "funding", "investment", "investors", "acquisition", "acquires",
-        "ipo", "revenue", "market", "partnership", "commercial", "logistics", "dji", "skydio",
-        "zipline",
-    ),
-}  # fmt: skip
+from src.services.topic_terms import AIRCRAFT_COLLISION_PATTERN, TOPIC_TERMS
 
 
 def _compile_terms(terms: tuple[str, ...]) -> re.Pattern[str]:
@@ -48,12 +13,6 @@ def _compile_terms(terms: tuple[str, ...]) -> re.Pattern[str]:
     return re.compile(rf"\b(?:{alternatives})\b", re.IGNORECASE)
 
 
-# "Drone strikes plane" is a collision, although "strikes" alone usually means war.
-AIRCRAFT_COLLISION_PATTERN = re.compile(
-    r"\b(?:strikes?|struck|hits?)\s+(?:an?\s+|the\s+)?(?:\w+\s+)?"
-    r"(?:planes?|airplanes?|aircraft|airliners?|helicopters?|jets?)\b",
-    re.IGNORECASE,
-)
 COLLISION_REPLACEMENT = "collision"
 
 TOPIC_PATTERNS = {topic: _compile_terms(terms) for topic, terms in TOPIC_TERMS.items()}

@@ -87,7 +87,7 @@ apps/backend/
   src/models/                     article, fetch_run, author
   src/repositories/               article_repository, fetch_run_repository
   src/clients/                    news_api, wikipedia
-  src/services/                   topic, ingestion, article, author, status, sample (each *_service.py)
+  src/services/                   topic, ingestion, article, author, status, sample (each *_service.py), topic_terms
   src/routes/                     router, deps, exception_handlers, request_logging, articles, status
   src/sample_articles.json
   tests/                          mirrors src/, plus test_layers.py

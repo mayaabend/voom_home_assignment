@@ -1,8 +1,9 @@
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
-from src.common.settings import Settings
+from src.common.settings import Settings, get_settings
 from src.main import create_app
 from src.models.article import Topic
 from tests.conftest import ArticleFactory, LogReader
@@ -40,3 +41,22 @@ def test_sample_mode_never_fetches(database_path: Path, hanging_news_api: Hangin
     with TestClient(create_app(settings)) as client:
         assert client.get("/api/status").json()["is_sample_mode"] is True
     assert not hanging_news_api.is_started
+
+
+def test_invalid_settings_stop_with_only_a_short_message(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.chdir(tmp_path)  # away from the developer's .env file
+    monkeypatch.delenv("NEWS_API_KEY", raising=False)
+    monkeypatch.delenv("SAMPLE_MODE", raising=False)
+    monkeypatch.setenv("FETCH_INTERVAL_MINUTES", "1")
+    get_settings.cache_clear()
+    with pytest.raises(SystemExit) as stopped:
+        create_app()
+    assert str(stopped.value) == (
+        "Invalid configuration:\n"
+        "- FETCH_INTERVAL_MINUTES: Input should be greater than or equal to 15"
+    )
+    monkeypatch.delenv("FETCH_INTERVAL_MINUTES")
+    with pytest.raises(SystemExit, match="- NEWS_API_KEY is required unless SAMPLE_MODE is true"):
+        create_app()

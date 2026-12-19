@@ -21,8 +21,11 @@ def test_missing_api_key_stops_startup() -> None:
         load_settings()
 
 
-def test_blank_api_key_is_treated_as_missing(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("NEWS_API_KEY", "")
+@pytest.mark.parametrize("blank_key", ["", "   "])
+def test_blank_api_key_is_treated_as_missing(
+    blank_key: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("NEWS_API_KEY", blank_key)
     with pytest.raises(ValidationError, match="NEWS_API_KEY is required"):
         load_settings()
 
@@ -62,6 +65,13 @@ def test_env_example_lists_every_setting() -> None:
     env_example = (Path(__file__).parents[4] / ".env.example").read_text()
     listed_names = {line.split("=")[0] for line in env_example.splitlines() if "=" in line}
     assert {name.upper() for name in Settings.model_fields} <= listed_names
+
+
+def test_spaces_around_the_api_key_are_removed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("NEWS_API_KEY", " secret-key ")
+    api_key = load_settings().news_api_key
+    assert api_key is not None
+    assert api_key.get_secret_value() == "secret-key"
 
 
 def test_settings_are_loaded_once(monkeypatch: pytest.MonkeyPatch) -> None:

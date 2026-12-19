@@ -57,6 +57,7 @@ async def test_request_uses_documented_parameters(http: httpx.AsyncClient) -> No
         "searchIn": "title,description",
         "sortBy": "publishedAt",
         "pageSize": "100",
+        "excludeDomains": "pypi.org",
     }
     assert request.headers["X-Api-Key"] == API_KEY
     assert API_KEY not in str(request.url)

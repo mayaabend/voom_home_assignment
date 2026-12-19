@@ -14,6 +14,7 @@ from pydantic import (
     field_validator,
 )
 
+from src.common.constants import EXCLUDED_NEWS_DOMAINS
 from src.common.errors import NewsApiError
 from src.common.logger import get_logger
 from src.common.timing import elapsed_ms
@@ -84,6 +85,7 @@ async def _send_request(
                 "searchIn": "title,description",
                 "sortBy": "publishedAt",
                 "pageSize": MAX_ARTICLES_PER_REQUEST,
+                "excludeDomains": ",".join(EXCLUDED_NEWS_DOMAINS),
             },
             # A header keeps the key out of URLs, which often end up in logs.
             headers={"X-Api-Key": api_key.get_secret_value()},

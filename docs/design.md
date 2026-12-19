@@ -82,7 +82,8 @@ Dependencies point one way: routes → services → repositories and clients. A 
 1. On startup, fetch if the last successful fetch is older than the interval. This stops repeated
    restarts from using up the daily allowance. Then check again every interval (default: 60 minutes).
 2. Request the newest 100 English articles whose title or description matches
-   `drone OR drones OR UAV OR "unmanned aircraft"`. Query, language and interval are settings.
+   `drone OR drones OR UAV OR "unmanned aircraft"`. Query, language and interval are settings. Pages from
+   `pypi.org` are excluded, because News API lists software package releases there as news.
 3. Remove broken characters, and skip articles with an unusable date, no title, a title of `[Removed]`, or a URL that is not `http` or `https`. One bad
    article does not fail the batch.
 4. Assign a topic and insert. The URL is unique, so an article already stored is left unchanged.
@@ -129,7 +130,7 @@ checked in this order and the first match wins:
 
 Military comes first so that war reporting stays out of the other topics. One exception: a drone that
 "strikes" a plane or helicopter counts as a collision, so it is a safety story unless something else in
-the text points to war. Rules live in one module.
+the text points to war. The terms live in their own file, apart from the matching logic.
 Topics are recalculated on startup, so a rule change also applies to stored articles.
 
 Some articles will be mislabelled. The default view shows all topics, so none are hidden.

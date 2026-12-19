@@ -39,6 +39,12 @@ from tests.conftest import ArticleFactory
         ("Police drone helps law enforcement find hiker", Topic.OTHER),
         ("Man and son-in-law held over farm filmed by drone", Topic.OTHER),
         ("Right-wing rally filmed by drone", Topic.OTHER),
+        ("Drones hit tankers for a second day", Topic.MILITARY),
+        ("Drone jamming arms race heats up", Topic.MILITARY),
+        ("Government plans drone manufacturing hub", Topic.INDUSTRY),
+        ("Actor to voice droid in Star Wars film", Topic.OTHER),
+        ("Two held for opium farm after drone raid destroyed crop", Topic.OTHER),
+        ("Futures rise as stock market opens", Topic.OTHER),
         ("", Topic.OTHER),
     ],
 )
