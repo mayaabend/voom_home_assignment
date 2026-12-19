@@ -1,22 +1,10 @@
 import json
 import logging
-from collections.abc import Iterator
 
 import pytest
 import structlog
 
 from src.common.logger import configure_logging, get_logger
-
-
-@pytest.fixture(autouse=True)
-def restore_logging() -> Iterator[None]:
-    root_logger = logging.getLogger()
-    original_handlers, original_level = root_logger.handlers[:], root_logger.level
-    yield
-    root_logger.handlers[:] = original_handlers
-    root_logger.setLevel(original_level)
-    structlog.contextvars.clear_contextvars()
-    structlog.reset_defaults()
 
 
 def test_output_is_json_when_not_a_terminal(capsys: pytest.CaptureFixture[str]) -> None:
@@ -44,7 +32,10 @@ def test_level_filters_lower_messages(capsys: pytest.CaptureFixture[str]) -> Non
     assert capsys.readouterr().err == ""
 
 
-def test_httpx_does_not_log_request_urls(capsys: pytest.CaptureFixture[str]) -> None:
-    configure_logging("INFO")
-    logging.getLogger("httpx").info("GET https://example.com/?q=private")
+@pytest.mark.parametrize("library_name", ["httpx", "httpcore", "aiosqlite"])
+def test_libraries_do_not_log_private_details(
+    library_name: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    configure_logging("DEBUG")
+    logging.getLogger(library_name).info("GET https://example.com/?q=private")
     assert capsys.readouterr().err == ""

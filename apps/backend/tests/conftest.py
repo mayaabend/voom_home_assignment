@@ -1,4 +1,6 @@
-from collections.abc import AsyncIterator, Callable
+import json
+import logging
+from collections.abc import AsyncIterator, Callable, Iterator
 from datetime import UTC, datetime
 from itertools import count
 from pathlib import Path
@@ -6,11 +8,30 @@ from typing import Any
 
 import aiosqlite
 import pytest
+import structlog
 
 from src.common.database import open_database
 from src.models.article import Article, Topic
 
 ArticleFactory = Callable[..., Article]
+LogReader = Callable[[], list[dict[str, Any]]]
+
+
+@pytest.fixture(autouse=True)
+def restore_logging() -> Iterator[None]:
+    root_logger = logging.getLogger()
+    original_handlers, original_level = root_logger.handlers[:], root_logger.level
+    yield
+    root_logger.handlers[:] = original_handlers
+    root_logger.setLevel(original_level)
+    structlog.contextvars.clear_contextvars()
+    structlog.reset_defaults()
+
+
+@pytest.fixture
+def read_logs(capsys: pytest.CaptureFixture[str]) -> LogReader:
+    """Return the JSON log lines written since the last call."""
+    return lambda: [json.loads(line) for line in capsys.readouterr().err.splitlines()]
 
 
 @pytest.fixture

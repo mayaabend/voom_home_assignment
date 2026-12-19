@@ -3,6 +3,9 @@ import sys
 
 import structlog
 
+# Below WARNING these log full URLs, or SQL with its values, which can contain search text.
+PRIVATE_LIBRARY_LOGGERS = ("httpx", "httpcore", "aiosqlite")
+
 
 def configure_logging(level: str) -> None:
     shared_processors: list[structlog.typing.Processor] = [
@@ -32,8 +35,8 @@ def configure_logging(level: str) -> None:
     root_logger.handlers = [handler]
     root_logger.setLevel(level)
 
-    # httpx logs full URLs at INFO, which would include people's names sent to Wikipedia.
-    logging.getLogger("httpx").setLevel(logging.WARNING)
+    for library_name in PRIVATE_LIBRARY_LOGGERS:
+        logging.getLogger(library_name).setLevel(logging.WARNING)
 
     structlog.configure(
         processors=[

@@ -17,7 +17,7 @@
 | 1 | Backend foundation | Done |
 | 2 | Store and search articles | Done |
 | 3 | Topic rules | Done |
-| 4 | News API client | Not started |
+| 4 | News API client | Done |
 | 5 | Collect news on a schedule | Not started |
 | 6 | Articles and status API | Not started |
 | 7 | Author information | Not started |
@@ -217,7 +217,7 @@ async def test_reclassify_updates_only_changed_articles(): ...
 - `NewsApiArticle(BaseModel, extra="ignore")`: `title`, `url`, `description`, `content`, `author`, `image_url`, `source_name: str | None`; `published_at: datetime`
 - `fetch_latest_articles(query: str, language: str, api_key: SecretStr, http: httpx.AsyncClient) -> list[NewsApiArticle]`, raising `NewsApiError`
 
-- [ ] **Step 1: Write failing tests** using `respx`.
+- [x] **Step 1: Write failing tests** using `respx`.
 
 ```python
 async def test_request_uses_documented_parameters():
@@ -236,9 +236,9 @@ async def test_failure_raises_stable_code(response, code): ...
 async def test_timeout_raises_unavailable(): ...
 ```
 
-- [ ] **Step 2: Run** the file — expected: FAIL.
-- [ ] **Step 3: Implement** with a 15-second timeout. Emit the `news_api.*` events from Log Events. Add `test_logs_never_contain_the_api_key`, covering a success and a failure.
-- [ ] **Step 4: Run** `make lint test` — expected: all pass. **Commit:** `Add News API client`
+- [x] **Step 2: Run** the file — expected: FAIL.
+- [x] **Step 3: Implement** with a 15-second timeout. Emit the `news_api.*` events from Log Events. Add `test_logs_never_contain_the_api_key`, covering a success and a failure.
+- [x] **Step 4: Run** `make lint test` — expected: all pass. **Commit:** `Add News API client`
 
 ---
 
