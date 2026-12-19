@@ -86,6 +86,7 @@ the code breaks that order.
   exactly and the page describes a journalist. Most reporters have no such page, so Claude can search the
   web next. It must find a source that connects the person to the publisher, and the server drops any link
   that was not in the search results. The page says the profile was found by AI and shows its sources.
+  [docs/author-search-evaluation.md](docs/author-search-evaluation.md) explains the choice of model.
 - **A failed fetch never takes the app down.** Stored articles stay available, the page says the update
   failed, and the next fetch runs an hour later.
 
@@ -113,6 +114,7 @@ built in.
 make test    # backend and web page
 make lint    # formatting, lint and types
 make evaluate GROUP=test    # compare the word rules with Claude; needs a key and costs about $0.07
+make evaluate-authors    # compare Claude Opus and Sonnet on the author search; costs about $2.60
 ```
 
 `make test` uses real SQLite files and never calls News API, Wikipedia or Claude.

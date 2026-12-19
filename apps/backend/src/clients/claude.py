@@ -13,6 +13,9 @@ from src.common.timing import elapsed_ms
 from src.models.article import Article, ArticleLabel, Topic
 from src.models.author import WebProfile
 
+# In one run, Opus 5.5 found 11 of 12 real authors and Sonnet 5.5 found 9. Neither gave a profile
+# for any of 6 authors paired with the wrong publisher. Opus costs about $0.05 more per author,
+# paid once. Run `make evaluate-authors` before changing it.
 AUTHOR_MODEL = "claude-opus-5-5"
 MAX_SEARCHES = 3
 AUTHOR_MAX_OUTPUT_TOKENS = 8_000
@@ -138,6 +141,16 @@ class SubmittedLabels(BaseModel):
     articles: list[NumberedLabel]
 
 
+class AuthorAnswer(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    # None means no source reliably connects the person to the publisher.
+    profile: WebProfile | None
+    input_tokens: int
+    output_tokens: int
+    search_count: int
+
+
 class ClassificationAnswer(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -147,13 +160,12 @@ class ClassificationAnswer(BaseModel):
 
 
 async def find_author_profile(
-    name: str, publisher: str, client: anthropic.AsyncAnthropic
-) -> WebProfile | None:
-    """Return None when no source reliably connects the person to the publisher."""
+    name: str, publisher: str, model: str, client: anthropic.AsyncAnthropic
+) -> AuthorAnswer:
     started_at = perf_counter()
     try:
         message = await client.beta.messages.create(
-            model=AUTHOR_MODEL,
+            model=model,
             max_tokens=AUTHOR_MAX_OUTPUT_TOKENS,
             system=AUTHOR_INSTRUCTIONS,
             messages=[{"role": "user", "content": f"Author: {name}\nPublisher: {publisher}"}],
@@ -177,15 +189,21 @@ async def find_author_profile(
         )
         raise failure from error
     searches = message.usage.server_tool_use
-    logger.info(
-        "claude.request_completed",
-        is_match=profile is not None,
+    answer = AuthorAnswer(
+        profile=profile,
         input_tokens=message.usage.input_tokens,
         output_tokens=message.usage.output_tokens,
         search_count=searches.web_search_requests if searches else 0,
+    )
+    logger.info(
+        "claude.request_completed",
+        is_match=profile is not None,
+        input_tokens=answer.input_tokens,
+        output_tokens=answer.output_tokens,
+        search_count=answer.search_count,
         duration_ms=elapsed_ms(started_at),
     )
-    return profile
+    return answer
 
 
 def _parse_profile(message: BetaMessage) -> WebProfile | None:

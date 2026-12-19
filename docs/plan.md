@@ -439,7 +439,8 @@ author details are requested only after the author is clicked
 the author button exposes aria-expanded and works from the keyboard
 found shows "Possible match from Wikipedia", the summary and a link
 no_match shows "No reliable author profile found"
-not_a_person shows "This byline does not name a person"
+not_a_person shows "Credited to <publisher>, not to a named reporter" when the byline is the publisher,
+  and otherwise "This byline isn't a reporter's full name, so no profile was looked up"
 unavailable shows "Author profile is unavailable right now"
 other stored articles are listed in every state when present
 a failed request shows a retry button

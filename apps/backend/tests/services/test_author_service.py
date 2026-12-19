@@ -6,6 +6,7 @@ import pytest
 from anthropic import AsyncAnthropic
 
 from src.clients import claude, wikipedia
+from src.clients.claude import AuthorAnswer
 from src.clients.wikipedia import WikipediaPage
 from src.common.errors import ArticleNotFoundError, AuthorSearchError, WikipediaError
 from src.models.author import AuthorInfo, ProfileSource, ProfileStatus, WebProfile
@@ -38,11 +39,13 @@ class FakeClaude:
         self.outcome: WebProfile | Exception | None = None
         self.searches: list[tuple[str, str]] = []
 
-    async def search(self, name: str, publisher: str, *_: object) -> WebProfile | None:
+    async def search(self, name: str, publisher: str, *_: object) -> AuthorAnswer:
         self.searches.append((name, publisher))
         if isinstance(self.outcome, Exception):
             raise self.outcome
-        return self.outcome
+        return AuthorAnswer(
+            profile=self.outcome, input_tokens=900, output_tokens=80, search_count=1
+        )
 
 
 @pytest.fixture
