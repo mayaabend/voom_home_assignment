@@ -211,6 +211,20 @@ The key is sent in a header and never logged.
 **Sample mode:** `make demo` runs the app without a key. It turns fetching off and loads a small set of
 invented, clearly labelled articles into a separate database file.
 
+## Observability
+
+- **Logs:** structured events with fixed names and separate fields. They are readable in a terminal and
+  JSON when the output goes elsewhere.
+- **Following one operation:** every request gets a `request_id`, also returned in the `X-Request-ID`
+  header. Every fetch gets a `fetch_id`, equal to its `fetch_runs` row. All log lines from that work
+  carry the id.
+- **Timing:** requests, fetches and calls to News API and Wikipedia log their duration.
+- **Health:** `GET /api/status` shows whether collection is working, and `fetch_runs` keeps the history.
+- **Privacy:** the API key, search text and raw error text from other services are not logged.
+
+There is no distributed tracing. With one process and two outside services, ids and durations in the
+logs answer the same questions. OpenTelemetry becomes useful once the fetcher is a separate process.
+
 ## Commands
 
 A Makefile provides `make install`, `make run`, `make demo`, `make test` and `make lint`. The README also
@@ -233,7 +247,8 @@ lists the underlying commands.
    to a language model only if it is clearly more accurate. Keep the rules as the fallback.
 2. **"Why this matters to operators" summaries** for regulation and safety news.
 3. **Alerts** for new articles matching a saved search.
-4. **Scaling:** move the fetcher to its own process and the data to PostgreSQL.
+4. **Scaling:** move the fetcher to its own process and the data to PostgreSQL, and add OpenTelemetry
+   tracing and metrics.
 
 ## Left to the builder
 
