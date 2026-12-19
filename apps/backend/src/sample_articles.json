@@ -1,0 +1,198 @@
+[
+  {
+    "title": "Regulator publishes draft rules for flights beyond visual line of sight",
+    "description": "The proposal would let trained crews fly longer routes without a waiver.",
+    "source_name": "Sample Aviation Times",
+    "author": "Ava Testwell",
+    "hours_ago": 3
+  },
+  {
+    "title": "Delivery drones begin serving a hillside town",
+    "description": "Residents can order medicine and groceries from a depot outside town.",
+    "source_name": "Example Business Daily",
+    "author": "Milo Placeholder",
+    "hours_ago": 5
+  },
+  {
+    "title": "Survey drone crash closes a footpath for an afternoon",
+    "description": "No one was injured, and the operator is reviewing its maintenance log.",
+    "source_name": "Sample Local News",
+    "author": "By Nora Fictional",
+    "hours_ago": 7
+  },
+  {
+    "title": "Army tests new drone detection radar",
+    "description": "The trial took place at a training ground.",
+    "source_name": "Example World Report",
+    "author": "Samplewire",
+    "hours_ago": 9
+  },
+  {
+    "title": "Night sky show uses 400 drones to tell a folk story",
+    "description": "The display replaced the town's yearly fireworks.",
+    "source_name": "Sample Arts Weekly",
+    "author": null,
+    "hours_ago": 11
+  },
+  {
+    "title": "Farm cooperative maps crops with shared drones",
+    "description": "Members split the cost of mapping 60 fields.",
+    "source_name": "Example Farming Post",
+    "author": "Ava Testwell",
+    "hours_ago": 15
+  },
+  {
+    "title": "City bans drones over its central park during nesting season",
+    "description": "The ban runs from March to June.",
+    "source_name": "Sample Local News",
+    "author": "Milo Placeholder",
+    "hours_ago": 20
+  },
+  {
+    "title": "Near miss between drone and training aircraft prompts new checklist",
+    "description": "The flying club now calls the tower before every lesson.",
+    "source_name": "Sample Aviation Times",
+    "author": "By Nora Fictional",
+    "hours_ago": 26
+  },
+  {
+    "title": "Startup raises funding for bridge inspection drones",
+    "description": "The company plans to hire 12 engineers.",
+    "source_name": "Example Business Daily",
+    "author": "Ava Testwell",
+    "hours_ago": 31
+  },
+  {
+    "title": "Students build a paper drone that flies for nine minutes",
+    "description": "The design won a regional science fair.",
+    "source_name": "Sample Science Page",
+    "author": null,
+    "hours_ago": 38
+  },
+  {
+    "title": "Remote ID deadline extended for small operators",
+    "description": "Operators get three more months to update older drones.",
+    "source_name": "Sample Aviation Times",
+    "author": "Ava Testwell",
+    "hours_ago": 45
+  },
+  {
+    "title": "Construction firm cuts site surveying time in half with drones",
+    "description": "Weekly flights replaced two days of walking the site.",
+    "source_name": "Example Business Daily",
+    "author": "Milo Placeholder",
+    "hours_ago": 52
+  },
+  {
+    "title": "Harbour reports fewer drone incidents after new signs",
+    "description": "Signs now show where flying is allowed.",
+    "source_name": "Sample Local News",
+    "author": "Samplewire",
+    "hours_ago": 60
+  },
+  {
+    "title": "Navy retires its oldest surveillance drones",
+    "description": "The aircraft will move to a museum.",
+    "source_name": "Example World Report",
+    "author": null,
+    "hours_ago": 70
+  },
+  {
+    "title": "Photographer documents a glacier with a homemade drone",
+    "description": "The pictures go on display next month.",
+    "source_name": "Sample Arts Weekly",
+    "author": "Iris Madeup",
+    "hours_ago": 80
+  },
+  {
+    "title": "Lawmakers debate drone noise limits",
+    "description": "Two proposals differ on evening flights.",
+    "source_name": "Sample Local News",
+    "author": "Milo Placeholder",
+    "hours_ago": 92
+  },
+  {
+    "title": "Warehouse logistics drones count stock overnight",
+    "description": "Staff arrive to a finished inventory report.",
+    "source_name": "Example Business Daily",
+    "author": "Ava Testwell",
+    "hours_ago": 104
+  },
+  {
+    "title": "Emergency crews publish drone safety guide for wildfires",
+    "description": "The guide asks hobby pilots to stay grounded near fires.",
+    "source_name": "Sample Aviation Times",
+    "author": "By Nora Fictional",
+    "hours_ago": 118
+  },
+  {
+    "title": "Military exercise includes drone resupply trial",
+    "description": "Crews moved water and spare parts between two camps.",
+    "source_name": "Example World Report",
+    "author": "Samplewire",
+    "hours_ago": 130
+  },
+  {
+    "title": "Drone film festival announces its short list",
+    "description": "Thirty films from 14 countries were chosen.",
+    "source_name": "Sample Arts Weekly",
+    "author": "Iris Madeup",
+    "hours_ago": 146
+  },
+  {
+    "title": "Aviation regulator opens survey on drone licence fees",
+    "description": "Pilots can reply until the end of next month.",
+    "source_name": "Sample Aviation Times",
+    "author": "Ava Testwell",
+    "hours_ago": 160
+  },
+  {
+    "title": "Vineyard uses agricultural drones to find dry rows",
+    "description": "Targeted watering saved a fifth of the water.",
+    "source_name": "Example Farming Post",
+    "author": "Milo Placeholder",
+    "hours_ago": 180
+  },
+  {
+    "title": "Collision with power line grounds mapping drone",
+    "description": "Power was restored within an hour.",
+    "source_name": "Sample Local News",
+    "author": "By Nora Fictional",
+    "hours_ago": 205
+  },
+  {
+    "title": "Ceasefire monitors add drones to their patrols",
+    "description": "Observers say the flights cover ground that is hard to reach.",
+    "source_name": "Example World Report",
+    "author": null,
+    "hours_ago": 230
+  },
+  {
+    "title": "Library lends drones to beginners",
+    "description": "Borrowers take a one-hour class first.",
+    "source_name": "Sample Local News",
+    "author": "Iris Madeup",
+    "hours_ago": 260
+  },
+  {
+    "title": "Drone manufacturer opens a repair school",
+    "description": "The first class has 20 places.",
+    "source_name": "Example Business Daily",
+    "author": "Ava Testwell",
+    "hours_ago": 300
+  },
+  {
+    "title": "Airport tests faster response to unauthorized drones",
+    "description": "Runways reopened within four minutes in the latest drill.",
+    "source_name": "Sample Aviation Times",
+    "author": "By Nora Fictional",
+    "hours_ago": 340
+  },
+  {
+    "title": "FAA rule on night flights explained for new drone pilots",
+    "description": "A short guide covers lights, training and where to ask questions.",
+    "source_name": "Sample Aviation Times",
+    "author": "Milo Placeholder",
+    "hours_ago": 30
+  }
+]
