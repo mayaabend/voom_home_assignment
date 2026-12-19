@@ -21,11 +21,19 @@ export function ArticleCard({ article }: { article: Article }) {
         />
       )}
       <div className="card-text">
-        <h2>
-          <a href={article.url} target="_blank" rel="noopener noreferrer">
-            {article.title}
+        <div className="card-heading">
+          <h2>{article.title}</h2>
+          <a
+            className="open-article"
+            href={article.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Open article in a new tab"
+            aria-label={`Open article: ${article.title} (new tab)`}
+          >
+            ↗
           </a>
-        </h2>
+        </div>
         <p className="card-details">
           <span>{article.source_name}</span>
           <time dateTime={article.published_at}>

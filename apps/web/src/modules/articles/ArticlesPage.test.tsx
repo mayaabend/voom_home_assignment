@@ -35,17 +35,21 @@ test("shows headlines with source, date and topic", async () => {
   expect(card).toHaveTextContent("It is late.");
 });
 
-test("headline links to the publisher in a new tab", async () => {
+test("opens the article in a new tab from the icon, not the headline", async () => {
   serveNews({
     articles: [
       buildArticle({ title: "Drone rule", url: "https://example.com/rule" }),
     ],
   });
   openPage();
-  const headline = await screen.findByRole("link", { name: /Drone rule/ });
-  expect(headline).toHaveAttribute("href", "https://example.com/rule");
-  expect(headline).toHaveAttribute("target", "_blank");
-  expect(headline).toHaveAttribute("rel", "noopener noreferrer");
+  const articleLink = await screen.findByRole("link", {
+    name: "Open article: Drone rule (new tab)",
+  });
+  expect(articleLink).toHaveAttribute("href", "https://example.com/rule");
+  expect(articleLink).toHaveAttribute("target", "_blank");
+  expect(articleLink).toHaveAttribute("rel", "noopener noreferrer");
+  const headline = screen.getByRole("heading", { name: "Drone rule" });
+  expect(within(headline).queryByRole("link")).not.toBeInTheDocument();
 });
 
 test("shows the article count, update time and delay", async () => {

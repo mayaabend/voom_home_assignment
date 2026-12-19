@@ -189,7 +189,7 @@ Even a match is presented as "Possible match from Wikipedia", since two journali
 │ (All) (Regulation) (Safety) (Industry) (Military) (Other)│
 │ 143 articles · News API delivers articles 24 hours late  │
 ├──────────────────────────────────────────────────────────┤
-│ [image]  Headline, linking to the publisher              │
+│ [image]  Headline           opens the publisher page ->↗ │
 │          Source · 18 Dec 2026 · Regulation               │
 │          Short description...                            │
 │          By Jane Smith  <- opens author details          │
