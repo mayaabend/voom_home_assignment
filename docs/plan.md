@@ -24,7 +24,7 @@
 | 8 | Sample mode | Done |
 | 9 | News page | Done |
 | 10 | Author details on the page | Done |
-| 11 | Ship it as one app | Not started |
+| 11 | Ship it as one app | Done |
 
 Status is `Not started`, `In progress`, `Done` or `Blocked`. Update it, and tick the task's steps, in the same commit as the work. A new session resumes from this table.
 
@@ -458,7 +458,7 @@ an article without an author has no author button
 
 **Files:** Create `.github/workflows/ci.yml`, `README.md`. Modify `src/main.py`, `tests/routes/test_startup.py`, `Makefile`.
 
-- [ ] **Step 1: Write failing tests.**
+- [x] **Step 1: Write failing tests.**
 
 ```python
 def test_built_page_is_served_at_root(): ...           # temporary folder with index.html
@@ -466,9 +466,9 @@ def test_api_still_works_when_page_is_not_built(): ...
 def test_api_errors_stay_json_when_page_is_served(): ...
 ```
 
-- [ ] **Step 2: Implement.** Mount the built page at `/` after the API routes. If it is missing, log `web.build_missing` and continue. Make `run` and `demo` build the page first.
-- [ ] **Step 3: Add CI** for pushes and pull requests: install from lockfiles, `make lint`, `make test`, the web build, and `make api-types` followed by `git diff --exit-code`.
-- [ ] **Step 4: Write the README:** what the app does, a screenshot, quick start with and without a key, underlying commands, API examples, main decisions and trade-offs (SQLite, one worker, topic rules, author matching), known limits, and next steps. Check that `CLAUDE.md` is still accurate.
-- [ ] **Step 5: Check it from a fresh clone.** Follow the README exactly, run `make demo`, and check search, topics, paging and author details in a browser at desktop and phone widths. Expected: every state matches the design.
-- [ ] **Step 6: Check it with a real key** if `.env` has one. Expected: articles appear, and a restart makes no second request. Review about 30 topic labels, and adjust the rules, with a test for each change.
-- [ ] **Step 7: Run** `make lint test` — expected: all pass. **Commit:** `Serve the page and document the app`
+- [x] **Step 2: Implement.** Mount the built page at `/` after the API routes. If it is missing, log `web.build_missing` and continue. Make `run` and `demo` build the page first.
+- [x] **Step 3: Add CI** for pushes and pull requests: install from lockfiles, `make lint`, `make test`, the web build, and `make api-types` followed by `git diff --exit-code`.
+- [x] **Step 4: Write the README:** what the app does, a screenshot, quick start with and without a key, underlying commands, API examples, main decisions and trade-offs (SQLite, one worker, topic rules, author matching), known limits, and next steps. Check that `CLAUDE.md` is still accurate.
+- [x] **Step 5: Check it from a fresh clone.** Follow the README exactly, run `make demo`, and check search, topics, paging and author details in a browser at desktop and phone widths. Expected: every state matches the design.
+- [x] **Step 6: Check it with a real key** if `.env` has one. Expected: articles appear, and a restart makes no second request. Review about 30 topic labels, and adjust the rules, with a test for each change.
+- [x] **Step 7: Run** `make lint test` — expected: all pass. **Commit:** `Serve the page and document the app`

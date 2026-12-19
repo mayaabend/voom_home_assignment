@@ -24,7 +24,8 @@ def test_shutdown_cancels_a_running_fetch(
         client.get("/api/status")
     assert hanging_news_api.is_cancelled
     events = [entry["event"] for entry in read_logs()]
-    assert (events[0], events[-1]) == ("app.started", "app.stopped")
+    assert "app.started" in events
+    assert events[-1] == "app.stopped"
 
 
 def test_topics_are_recalculated_on_startup(
@@ -61,3 +62,37 @@ def test_invalid_settings_stop_with_only_a_short_message(
     monkeypatch.delenv("FETCH_INTERVAL_MINUTES")
     with pytest.raises(SystemExit, match="- NEWS_API_KEY is required unless SAMPLE_MODE is true"):
         create_app()
+
+
+def build_web_page(settings: Settings) -> None:
+    settings.web_dist_path.mkdir()
+    (settings.web_dist_path / "index.html").write_text("<title>Drone news</title>")
+
+
+def test_built_page_is_served_at_root(app_settings: Settings, start_client: ClientStarter) -> None:
+    build_web_page(app_settings)
+    with start_client() as client:
+        response = client.get("/")
+    assert response.status_code == 200
+    assert "<title>Drone news</title>" in response.text
+
+
+def test_api_errors_stay_json_when_page_is_served(
+    app_settings: Settings, start_client: ClientStarter
+) -> None:
+    build_web_page(app_settings)
+    with start_client() as client:
+        assert client.get("/api/articles").status_code == 200
+        for path in ("/api/missing", "/missing.js"):
+            response = client.get(path)
+            assert response.status_code == 404
+            assert response.json()["error"]["code"] == "not_found"
+
+
+def test_api_still_works_when_page_is_not_built(
+    start_client: ClientStarter, read_logs: LogReader
+) -> None:
+    with start_client() as client:
+        assert client.get("/api/status").status_code == 200
+        assert client.get("/").status_code == 404
+    assert "web.build_missing" in [entry["event"] for entry in read_logs()]

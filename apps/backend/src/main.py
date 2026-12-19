@@ -2,9 +2,11 @@ import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 from datetime import UTC, datetime
+from pathlib import Path
 
 import httpx
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 
 from src.common.database import open_database
@@ -76,4 +78,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     register_exception_handlers(app)
     register_request_logging(app)
     app.include_router(api_router)
+    _serve_web_page(app, app_settings.web_dist_path)
     return app
+
+
+def _serve_web_page(app: FastAPI, web_dist_path: Path) -> None:
+    """Add this after the API routes, because it answers every path they do not."""
+    if not (web_dist_path / "index.html").is_file():
+        logger.warning("web.build_missing", web_dist_path=str(web_dist_path))
+        return
+    app.mount("/", StaticFiles(directory=web_dist_path, html=True), name="web")

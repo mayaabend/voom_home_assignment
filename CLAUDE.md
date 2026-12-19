@@ -9,3 +9,11 @@ The design is in `docs/design.md` and the build plan in `docs/plan.md`.
   `apps/backend/tests/test_layers.py` enforces it; change the design before changing that test.
 - **Run one server worker.** The hourly fetch lives inside the web process, so every extra worker would
   fetch separately and use up the News API daily limit.
+- **Put new topic words in `topic_terms.py`, with a test headline.** Single words often mislead: "law"
+  matched "son-in-law", and "strikes" matches both war and a drone hitting a plane.
+- **All writes go through `transaction()`.** The app shares one database connection, so half of a failed
+  write would otherwise be saved by the next one.
+- **Never log search text or the API key.** That is why the access log is off and some library loggers are
+  limited to warnings.
+- **After changing an API response, run `make api-types`.** The web page's types are generated, and CI
+  fails if they are out of date.

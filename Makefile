@@ -1,10 +1,13 @@
-.PHONY: install run demo test test-backend test-web lint lint-backend lint-web api-types
+.PHONY: install build-web run demo test test-backend test-web lint lint-backend lint-web api-types
 
 install:
 	uv sync
 	npm ci --prefix apps/web
 
-run:
+build-web:
+	npm run build --prefix apps/web
+
+run: build-web
 	uv run uvicorn --app-dir apps/backend --factory src.main:create_app \
 		--host 127.0.0.1 --port 8000 --no-access-log
 

@@ -174,6 +174,9 @@ status:
 | `not_a_person` | The byline was not looked up |
 | `unavailable` | Wikipedia failed or timed out; the rest of the response still works |
 
+Wikipedia refuses apps that do not identify themselves with contact details, so
+`WIKIPEDIA_USER_AGENT` must contain some. Without them, every profile is `unavailable`.
+
 Even a match is presented as "Possible match from Wikipedia", since two journalists can share a name.
 
 ## Web page
