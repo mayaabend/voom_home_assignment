@@ -15,7 +15,7 @@
 | Task | Title | Status |
 |---|---|---|
 | 1 | Backend foundation | Done |
-| 2 | Store and search articles | Not started |
+| 2 | Store and search articles | Done |
 | 3 | Topic rules | Not started |
 | 4 | News API client | Not started |
 | 5 | Collect news on a schedule | Not started |
@@ -150,7 +150,7 @@ def test_validation_error_does_not_show_the_key():           # valid key, interv
   - `update_topics(topics_by_id: dict[str, Topic], db) -> None`
 - Test fixtures: `db` (temporary file) and `make_article(**overrides) -> Article`
 
-- [ ] **Step 1: Write failing tests** against a real temporary database file.
+- [x] **Step 1: Write failing tests** against a real temporary database file.
 
 ```python
 async def test_articles_survive_reopening_the_database(): ...
@@ -169,13 +169,13 @@ async def test_total_counts_all_pages(): ...       # 25 articles, limit 20: 20 i
 async def test_update_topics_changes_filter_results(): ...
 ```
 
-- [ ] **Step 2: Run** `uv run pytest apps/backend/tests/repositories` — expected: FAIL.
-- [ ] **Step 3: Implement.** Schema decisions:
+- [x] **Step 2: Run** `uv run pytest apps/backend/tests/repositories` — expected: FAIL.
+- [x] **Step 3: Implement.** Schema decisions:
   - `articles` has `row_number INTEGER PRIMARY KEY` for FTS, plus `id TEXT UNIQUE` and `url TEXT UNIQUE`. Insert with `ON CONFLICT(url) DO NOTHING`.
   - Indexes: `(published_at DESC)` and `(topic, published_at DESC)`. Sort by `published_at DESC, row_number DESC`.
   - `articles_fts` is an FTS5 external-content table over title, description and content snippet, with `tokenize='porter unicode61'`, filled by an `AFTER INSERT` trigger. Indexed text never changes, so no update trigger is needed.
   - Build the search expression by extracting words with `[^\W_]+`, quoting each one and joining with spaces. No words means no text filter.
-- [ ] **Step 4: Run** `make lint test` — expected: all pass. **Commit:** `Add article storage and search`
+- [x] **Step 4: Run** `make lint test` — expected: all pass. **Commit:** `Add article storage and search`
 
 ---
 
