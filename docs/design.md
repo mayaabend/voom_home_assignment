@@ -83,7 +83,7 @@ Dependencies point one way: routes → services → repositories and clients. A 
    restarts from using up the daily allowance. Then check again every interval (default: 60 minutes).
 2. Request the newest 100 English articles whose title or description matches
    `drone OR drones OR UAV OR "unmanned aircraft"`. Query, language and interval are settings.
-3. Skip articles with no title, a title of `[Removed]`, or a URL that is not `http` or `https`. One bad
+3. Remove broken characters, and skip articles with an unusable date, no title, a title of `[Removed]`, or a URL that is not `http` or `https`. One bad
    article does not fail the batch.
 4. Assign a topic and insert. The URL is unique, so an article already stored is left unchanged.
 5. Record the finished attempt: time, success or failure, number of new articles, and error code.
@@ -121,13 +121,15 @@ checked in this order and the first match wins:
 
 | Topic | Example terms |
 |---|---|
-| `military` | war, military, missile, strike, troops |
+| `military` | war, military, missile, strike, troops, Ukraine |
 | `regulation` | FAA, EASA, Part 107, Part 108, BVLOS, Remote ID, regulation, ban |
 | `safety` | crash, collision, near miss, injured, airport disruption |
 | `industry` | delivery, agriculture, mapping, inspection, startup, funding |
 | `other` | nothing matched |
 
-Military comes first so that war reporting stays out of the other topics. Rules live in one module.
+Military comes first so that war reporting stays out of the other topics. One exception: a drone that
+"strikes" a plane or helicopter counts as a collision, so it is a safety story unless something else in
+the text points to war. Rules live in one module.
 Topics are recalculated on startup, so a rule change also applies to stored articles.
 
 Some articles will be mislabelled. The default view shows all topics, so none are hidden.
