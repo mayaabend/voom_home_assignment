@@ -8,6 +8,7 @@ dependencies = [
     "anthropic>=2.23.0",
     "fastapi>=0.168.3",
     "httpx>=0.29.0",
+    "langdetect>=1.0.9",
     "pydantic-settings>=2.16.4",
     "structlog>=26.1.0",
     "uvicorn>=0.58.0",
