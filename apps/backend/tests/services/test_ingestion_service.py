@@ -117,6 +117,29 @@ async def test_unusable_articles_are_skipped(
     assert [article.title for article in stored] == ["Usable"]
 
 
+ROMANIAN_ARTICLE = {
+    "title": "Nicușor Dan afirmă că navele comerciale au fost atacate de drone rusești",
+    "description": "Președintele a făcut declarații după un briefing de securitate.",
+}
+
+
+async def test_article_in_another_language_is_skipped(
+    news: FakeNewsApi, settings: Settings, db: aiosqlite.Connection, read_logs: LogReader
+) -> None:
+    configure_logging("INFO")
+    assert await fetch_and_list([build_news(**ROMANIAN_ARTICLE)], news, settings, db) == []
+    skipped_entry, _ = read_logs()
+    assert skipped_entry["reason"] == "not_english"
+
+
+async def test_language_is_not_checked_when_the_app_is_set_to_another_one(
+    news: FakeNewsApi, settings: Settings, db: aiosqlite.Connection
+) -> None:
+    other_settings = settings.model_copy(update={"news_language": "fr"})
+    stored = await fetch_and_list([build_news(**ROMANIAN_ARTICLE)], news, other_settings, db)
+    assert len(stored) == 1
+
+
 async def test_unsafe_image_url_is_dropped_but_article_kept(
     news: FakeNewsApi, settings: Settings, db: aiosqlite.Connection
 ) -> None:

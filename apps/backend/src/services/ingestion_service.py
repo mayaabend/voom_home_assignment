@@ -19,6 +19,7 @@ from src.models.article import Article
 from src.models.fetch_run import FetchRun
 from src.repositories import article_repository, fetch_run_repository
 from src.services import classification_service
+from src.services.language_service import ENGLISH, is_english
 from src.services.topic_service import label_by_rules
 
 # News API replaces the title of articles that publishers withdrew.
@@ -64,7 +65,7 @@ async def run_fetch(
     with bound_contextvars(fetch_id=fetch_id):
         try:
             received_articles = await _fetch_articles(settings, http)
-            new_article_count = await _store_articles(received_articles, db)
+            new_article_count = await _store_articles(received_articles, settings.news_language, db)
             logger.info(
                 "ingestion.fetch_completed",
                 received_count=len(received_articles),
@@ -123,17 +124,19 @@ async def _fetch_articles(settings: Settings, http: httpx.AsyncClient) -> list[N
     )
 
 
-async def _store_articles(received_articles: list[NewsApiArticle], db: aiosqlite.Connection) -> int:
+async def _store_articles(
+    received_articles: list[NewsApiArticle], language: str, db: aiosqlite.Connection
+) -> int:
     created_at = datetime.now(UTC)
     articles = [
         article
         for received_article in received_articles
-        if (article := _build_article(received_article, created_at)) is not None
+        if (article := _build_article(received_article, language, created_at)) is not None
     ]
     return await article_repository.insert_new_articles(articles, db)
 
 
-def _build_article(received: NewsApiArticle, created_at: datetime) -> Article | None:
+def _build_article(received: NewsApiArticle, language: str, created_at: datetime) -> Article | None:
     title = (received.title or "").strip()
     if not title or title == REMOVED_TITLE:
         reason = "removed" if title else "missing_title"
@@ -141,6 +144,10 @@ def _build_article(received: NewsApiArticle, created_at: datetime) -> Article | 
         return None
     if received.url is None or not _is_web_url(received.url):
         logger.warning("ingestion.article_skipped", reason="invalid_url")
+        return None
+    # News API labels some articles in other languages as English.
+    if language == ENGLISH and not is_english(title, received.description):
+        logger.warning("ingestion.article_skipped", reason="not_english")
         return None
     image_url = received.image_url
     label = label_by_rules(title, received.description)

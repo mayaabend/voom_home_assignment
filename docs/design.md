@@ -89,6 +89,9 @@ Dependencies point one way: routes → services → repositories and clients. A 
    `pypi.org` are excluded, because News API lists software package releases there as news.
 3. Remove broken characters, and skip articles with an unusable date, no title, a title of `[Removed]`, or a URL that is not `http` or `https`. One bad
    article does not fail the batch.
+   News API also labels some articles in other languages as English. Skip those whose headline is mostly in
+   another alphabet, or whose headline and description are clearly in another language. This check runs
+   only when `NEWS_LANGUAGE` is `en`.
 4. Label with the word rules and insert. The URL is unique, so an article already stored is left unchanged.
 5. Record the finished attempt: time, success or failure, number of new articles, and error code.
 6. If `ANTHROPIC_API_KEY` is set, have Claude judge the articles that only have rule labels. A failure here
