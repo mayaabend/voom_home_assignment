@@ -6,13 +6,11 @@ class AppError(Exception):
         code: str,
         message: str,
         *,
-        is_retryable: bool = False,
         details: dict[str, str] | None = None,
     ) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
-        self.is_retryable = is_retryable
         self.details = details or {}
 
 
@@ -24,22 +22,20 @@ class ArticleNotFoundError(AppError):
 
 
 class NewsApiError(AppError):
-    def __init__(self, code: str, *, is_retryable: bool = False) -> None:
-        super().__init__(code, "News API request failed", is_retryable=is_retryable)
+    def __init__(self, code: str) -> None:
+        super().__init__(code, "News API request failed")
 
 
 class AuthorSearchError(AppError):
     def __init__(self) -> None:
-        super().__init__("author_search_unavailable", "Author search failed", is_retryable=True)
+        super().__init__("author_search_unavailable", "Author search failed")
 
 
 class ClassificationError(AppError):
     def __init__(self) -> None:
-        super().__init__(
-            "classification_unavailable", "Article classification failed", is_retryable=True
-        )
+        super().__init__("classification_unavailable", "Article classification failed")
 
 
 class WikipediaError(AppError):
     def __init__(self) -> None:
-        super().__init__("wikipedia_unavailable", "Wikipedia request failed", is_retryable=True)
+        super().__init__("wikipedia_unavailable", "Wikipedia request failed")

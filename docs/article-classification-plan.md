@@ -174,7 +174,7 @@ def test_sample_mode_shows_every_sample(...)                                 # s
 
 **Interfaces — Produces:**
 ```python
-class ClassificationError(AppError)  # code "classification_unavailable", is_retryable=True, no arguments
+class ClassificationError(AppError)  # code "classification_unavailable", no arguments
 class ClassificationAnswer(BaseModel):  # frozen
     labels_by_id: dict[str, ArticleLabel]   # only articles with a valid answer
     input_tokens: int

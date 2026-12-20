@@ -103,26 +103,25 @@ async def test_one_malformed_article_is_skipped(
 
 @respx.mock
 @pytest.mark.parametrize(
-    ("response", "code", "is_retryable"),
+    ("response", "code"),
     [
-        (httpx.Response(401, json=ERROR_BODY), "news_api_unauthorized", False),
-        (httpx.Response(429, json=ERROR_BODY), "news_api_rate_limited", True),
-        (httpx.Response(500), "news_api_unavailable", True),
-        (httpx.Response(400, json=ERROR_BODY), "news_api_invalid_request", False),
-        (httpx.Response(200, json=ERROR_BODY), "news_api_invalid_response", True),
-        (httpx.Response(200, json={"status": "ok"}), "news_api_invalid_response", True),
-        (httpx.Response(200, json=["unexpected"]), "news_api_invalid_response", True),
-        (httpx.Response(200, text="<html>"), "news_api_invalid_response", True),
+        (httpx.Response(401, json=ERROR_BODY), "news_api_unauthorized"),
+        (httpx.Response(429, json=ERROR_BODY), "news_api_rate_limited"),
+        (httpx.Response(500), "news_api_unavailable"),
+        (httpx.Response(400, json=ERROR_BODY), "news_api_invalid_request"),
+        (httpx.Response(200, json=ERROR_BODY), "news_api_invalid_response"),
+        (httpx.Response(200, json={"status": "ok"}), "news_api_invalid_response"),
+        (httpx.Response(200, json=["unexpected"]), "news_api_invalid_response"),
+        (httpx.Response(200, text="<html>"), "news_api_invalid_response"),
     ],
 )
 async def test_failure_raises_stable_code(
-    response: httpx.Response, code: str, is_retryable: bool, http: httpx.AsyncClient
+    response: httpx.Response, code: str, http: httpx.AsyncClient
 ) -> None:
     respx.get(NEWS_API_URL).mock(return_value=response)
     with pytest.raises(NewsApiError) as error:
         await fetch(http)
     assert error.value.code == code
-    assert error.value.is_retryable == is_retryable
 
 
 @respx.mock
