@@ -106,7 +106,7 @@ Python imports start at `src` (for example `from src.models.article import Artic
 
 **Interfaces (produces):**
 - `Settings(BaseSettings)`: `news_api_key: SecretStr | None`, `news_query: str`, `news_language: str`, `fetch_interval_minutes: int`, `database_path: Path`, `web_dist_path: Path`, `wikipedia_user_agent: str`, `log_level: str`, `sample_mode: bool`; `get_settings() -> Settings` (cached)
-- `AppError(Exception)`: `code: str`, `message: str`, `is_retryable: bool`, `details: dict[str, str]`; subclasses `ArticleNotFoundError` (`article_not_found`), `NewsApiError` (code passed in), `WikipediaError` (`wikipedia_unavailable`)
+- `AppError(Exception)`: `code: str`, `message: str`, `details: dict[str, str]`; subclasses `ArticleNotFoundError` (`article_not_found`), `NewsApiError` (code passed in), `WikipediaError` (`wikipedia_unavailable`)
 - `configure_logging(level: str) -> None`, `get_logger(name: str) -> structlog.stdlib.BoundLogger`
 
 - [x] **Step 1: Set up the project.** `pyproject.toml` at the root with `[tool.uv] package = false`; pytest `pythonpath = ["apps/backend"]`, `testpaths = ["apps/backend/tests"]`, `asyncio_mode = "auto"`; ruff rules `E,F,I,ANN,B`; pyright `standard` mode. Runtime: `fastapi uvicorn httpx aiosqlite pydantic-settings structlog`. Dev: `pytest pytest-asyncio respx ruff pyright`. Add `data/`, `.venv/`, `node_modules/`, `dist/`, `__pycache__/` to `.gitignore`.

@@ -92,16 +92,16 @@ async def _send_request(
             timeout=TIMEOUT_SECONDS,
         )
     except httpx.HTTPError as error:
-        raise NewsApiError("news_api_unavailable", is_retryable=True) from error
+        raise NewsApiError("news_api_unavailable") from error
 
     if response.status_code == httpx.codes.UNAUTHORIZED:
         raise NewsApiError("news_api_unauthorized")
     if response.status_code == httpx.codes.TOO_MANY_REQUESTS:
-        raise NewsApiError("news_api_rate_limited", is_retryable=True)
+        raise NewsApiError("news_api_rate_limited")
     if response.is_client_error:
         raise NewsApiError("news_api_invalid_request")
     if not response.is_success:
-        raise NewsApiError("news_api_unavailable", is_retryable=True)
+        raise NewsApiError("news_api_unavailable")
     return response
 
 
@@ -109,13 +109,13 @@ def _read_raw_articles(response: httpx.Response) -> list[Any]:
     try:
         body = response.json()
     except ValueError as error:
-        raise NewsApiError("news_api_invalid_response", is_retryable=True) from error
+        raise NewsApiError("news_api_invalid_response") from error
     if (
         not isinstance(body, dict)
         or body.get("status") != "ok"
         or not isinstance(body.get("articles"), list)
     ):
-        raise NewsApiError("news_api_invalid_response", is_retryable=True)
+        raise NewsApiError("news_api_invalid_response")
     return body["articles"]
 
 
